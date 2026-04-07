@@ -1,0 +1,2024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InvenPro — Manufacturing Inventory + Google Drive Auto-Save</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#0d2137;--navy2:#162d47;--blue:#1a6fc4;--blue2:#155fa0;
+  --green:#1e7e4b;--green2:#155c36;--red:#b52c2c;--red2:#8f2020;
+  --amber:#b06000;--amber-bg:#fff7e6;
+  --bg:#f0f2f5;--white:#fff;--border:#e4e8ef;--border2:#d0d5df;
+  --text:#1a1a1a;--text2:#555;--text3:#888;--text4:#bbb;
+  --sidebar-w:230px;
+  --radius:8px;--radius-lg:12px;
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;}
+
+/* ── SIDEBAR LAYOUT ── */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#0d2137 0%,#1a3a5c 100%);}
+#app-screen{display:none;min-height:100vh;}
+.app-layout{display:flex;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);background:var(--navy);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:200;overflow-y:auto;}
+.sidebar-logo{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,0.08);}
+.sidebar-logo .s-title{font-size:20px;font-weight:700;color:#fff;letter-spacing:0.3px;}
+.sidebar-logo .s-title span{color:#4db8ff;}
+.sidebar-logo .s-sub{font-size:10px;color:rgba(255,255,255,0.4);margin-top:3px;letter-spacing:0.5px;text-transform:uppercase;}
+.sidebar-user{padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:10px;}
+.su-avatar{width:34px;height:34px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0;}
+.su-info{flex:1;overflow:hidden;}
+.su-name{font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.su-role{font-size:10px;color:rgba(255,255,255,0.45);margin-top:1px;}
+.sidebar-nav{padding:12px 10px;flex:1;}
+.nav-section-label{font-size:9px;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.9px;padding:10px 10px 4px;font-weight:700;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--radius);cursor:pointer;font-size:13px;color:rgba(255,255,255,0.6);margin-bottom:2px;transition:all 0.15s;text-decoration:none;}
+.nav-item:hover{background:rgba(255,255,255,0.07);color:#fff;}
+.nav-item.active{background:var(--blue);color:#fff;font-weight:600;}
+.nav-item .ni{width:18px;text-align:center;font-size:15px;flex-shrink:0;}
+.nav-item .nbadge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:20px;}
+.sidebar-bottom{padding:12px 10px;border-top:1px solid rgba(255,255,255,0.08);}
+.sidebar-bottom button{width:100%;padding:8px;border-radius:var(--radius);border:1px solid rgba(255,255,255,0.15);background:transparent;color:rgba(255,255,255,0.5);font-size:12px;cursor:pointer;transition:all 0.15s;margin-bottom:4px;}
+.sidebar-bottom button:hover{background:rgba(255,255,255,0.08);color:#fff;}
+
+/* MAIN CONTENT */
+.main-content{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:14px;height:54px;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+.topbar-title{font-size:16px;font-weight:700;color:var(--navy);flex:1;}
+.topbar-breadcrumb{font-size:11px;color:var(--text3);margin-left:4px;font-weight:400;}
+.sync-indicator{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:20px;background:var(--bg);border:1px solid var(--border);}
+.sync-indicator.syncing{color:var(--blue);border-color:#c0d8f5;background:#f0f6ff;}
+.sync-indicator.error{color:var(--red);border-color:#f5c6c6;background:#fff5f5;}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.topbar-date{font-size:12px;color:var(--text3);white-space:nowrap;}
+.page-content{padding:22px 24px;flex:1;}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.metric-card{background:var(--white);border-radius:var(--radius-lg);padding:18px 20px;border:1px solid var(--border);position:relative;overflow:hidden;}
+.metric-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.mc-blue::before{background:var(--blue);}
+.mc-green::before{background:var(--green);}
+.mc-red::before{background:var(--red);}
+.mc-dark::before{background:var(--navy);}
+.metric-card .mlabel{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;font-weight:600;}
+.metric-card .mvalue{font-size:26px;font-weight:700;}
+.mc-blue .mvalue{color:var(--blue);}
+.mc-green .mvalue{color:var(--green);}
+.mc-red .mvalue{color:var(--red);}
+.mc-dark .mvalue{color:var(--navy);}
+.metric-card .msub{font-size:11px;color:var(--text4);margin-top:5px;}
+
+/* BOX / CARD */
+.box{background:var(--white);border-radius:var(--radius-lg);border:1px solid var(--border);margin-bottom:20px;overflow:hidden;}
+.box-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:10px;background:#fafbfc;}
+.box-header h2{font-size:14px;font-weight:700;color:var(--navy);}
+.box-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+
+/* BUTTONS */
+.btn{padding:7px 15px;border-radius:var(--radius);font-size:13px;border:1px solid var(--border2);cursor:pointer;font-weight:600;transition:all 0.15s;background:var(--white);color:var(--text2);display:inline-flex;align-items:center;gap:5px;line-height:1;}
+.btn:hover{filter:brightness(0.93);}
+.btn:active{transform:scale(0.98);}
+.btn:disabled{opacity:0.5;cursor:not-allowed;}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue);}
+.btn-success{background:var(--green);color:#fff;border-color:var(--green);}
+.btn-danger{background:var(--red);color:#fff;border-color:var(--red);}
+.btn-outline{background:var(--white);color:var(--blue);border-color:var(--blue);}
+.btn-amber{background:var(--amber-bg);color:var(--amber);border-color:#e8a840;}
+.btn-sm{padding:5px 11px;font-size:12px;}
+.btn-xs{padding:3px 9px;font-size:11px;}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;}
+thead th{background:#f5f7fa;padding:10px 16px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.4px;color:var(--text3);font-weight:700;border-bottom:2px solid var(--border);white-space:nowrap;}
+tbody td{padding:11px 16px;border-bottom:1px solid #f5f5f5;vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:#f8faff;}
+.no-data{padding:50px;text-align:center;color:var(--text4);}
+.no-data .ndi{font-size:36px;margin-bottom:10px;}
+
+/* BADGES */
+.badge{display:inline-block;padding:3px 9px;border-radius:4px;font-size:11px;font-weight:700;}
+.b-in{background:#e3f4ec;color:#1e7e4b;}
+.b-out{background:#fdecea;color:#b52c2c;}
+.b-cat{background:#e8f0fb;color:#1a6fc4;}
+.b-urgent{background:#fdecea;color:#9b1c1c;border:1px solid #f5a0a0;}
+.b-immediate{background:#fff8e1;color:#7c4f00;border:1px solid #ffd966;}
+.b-normal{background:#e3f4ec;color:#1e5c35;border:1px solid #7fcea0;}
+.b-extra{background:#e0f0ff;color:#0d4f8c;border:1px solid #7ec8f5;}
+.b-noreorder{background:#f5f5f5;color:#aaa;border:1px solid #ddd;}
+.b-admin{background:#e8f0fb;color:#1a6fc4;}
+.b-user{background:#e3f4ec;color:#1e5c35;}
+.item-name{font-weight:700;color:var(--navy);}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:10px;padding:12px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center;background:#fafbfc;}
+.filter-bar label{font-size:12px;color:var(--text2);font-weight:600;}
+.filter-bar input,.filter-bar select{padding:6px 10px;border-radius:6px;border:1px solid var(--border2);font-size:13px;color:var(--text);background:var(--white);}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:999;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--white);border-radius:var(--radius-lg);padding:28px;width:500px;max-width:100%;box-shadow:0 16px 60px rgba(0,0,0,0.2);max-height:92vh;overflow-y:auto;}
+.modal h2{font-size:17px;font-weight:700;color:var(--navy);margin-bottom:5px;}
+.modal .msub{font-size:12px;color:var(--text4);margin-bottom:20px;}
+.form-row{margin-bottom:14px;}
+.form-row label{display:block;font-size:12px;color:var(--text2);font-weight:700;margin-bottom:5px;}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:9px 12px;border-radius:var(--radius);border:1.5px solid var(--border2);font-size:13px;color:var(--text);background:var(--white);transition:border 0.15s;font-family:inherit;}
+.form-row input:focus,.form-row select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,111,196,0.1);}
+.form-row .hint{font-size:11px;color:var(--text4);margin-top:4px;}
+.form-row .avail{font-size:12px;color:var(--green);font-weight:600;margin-top:4px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;padding-top:16px;border-top:1px solid var(--border);}
+.del-confirm{background:#fff8f8;border:1px solid #f5c6c6;border-radius:var(--radius);padding:12px 16px;font-size:13px;color:var(--red);margin-bottom:16px;}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;padding:12px 22px;border-radius:var(--radius);font-size:13px;font-weight:600;display:none;z-index:9999;box-shadow:0 6px 24px rgba(0,0,0,0.2);}
+#toast.show{display:block;animation:slideUp 0.3s ease;}
+#toast.success{background:var(--green);color:#fff;}
+#toast.error{background:var(--red);color:#fff;}
+#toast.info{background:var(--blue);color:#fff;}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* LOADING */
+#loading-overlay{position:fixed;inset:0;background:rgba(13,33,55,0.88);z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+#loading-overlay.hidden{display:none;}
+.spinner{width:40px;height:40px;border:4px solid rgba(255,255,255,0.15);border-top-color:#4db8ff;border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loading-overlay p{color:#fff;font-size:14px;font-weight:600;}
+
+/* LOGIN */
+.login-box{background:var(--white);border-radius:16px;padding:38px 34px;width:400px;max-width:95vw;box-shadow:0 24px 70px rgba(0,0,0,0.35);}
+.login-logo{text-align:center;margin-bottom:28px;}
+.login-logo .lt{font-size:26px;font-weight:700;color:var(--navy);}
+.login-logo .lt span{color:var(--blue);}
+.login-logo .ls{font-size:11px;color:var(--text4);margin-top:5px;letter-spacing:0.4px;}
+.login-box h3{font-size:16px;font-weight:700;color:var(--navy);margin-bottom:4px;}
+.login-desc{font-size:12px;color:var(--text4);margin-bottom:22px;}
+.login-field{margin-bottom:15px;}
+.login-field label{display:block;font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px;}
+.login-field input{width:100%;padding:10px 13px;border-radius:var(--radius);border:1.5px solid var(--border2);font-size:14px;color:var(--text);transition:border 0.15s;font-family:inherit;}
+.login-field input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,111,196,0.1);}
+.login-btn{width:100%;padding:11px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;transition:background 0.15s;font-family:inherit;}
+.login-btn:hover{background:var(--blue2);}
+.login-error{background:#fdecea;color:var(--red);border-radius:var(--radius);padding:9px 13px;font-size:13px;font-weight:600;margin-bottom:14px;display:none;line-height:1.5;}
+.login-hint{font-size:11px;color:var(--text4);text-align:center;margin-top:16px;}
+.login-hint b{color:var(--text3);}
+
+/* SYNC CONFIG PANEL */
+.config-panel{background:#f0f6ff;border:1px solid #c0d8f5;border-radius:var(--radius);padding:14px 16px;margin-bottom:18px;font-size:13px;}
+.config-panel h4{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:8px;}
+.config-panel input{width:100%;padding:7px 10px;border-radius:6px;border:1.5px solid var(--border2);font-size:12px;margin-top:4px;margin-bottom:8px;font-family:monospace;color:#333;}
+.config-panel input:focus{outline:none;border-color:var(--blue);}
+.config-status{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px;font-weight:600;}
+
+@media(max-width:900px){
+  .sidebar{width:200px;min-width:200px;}
+  .main-content{margin-left:200px;}
+  .metrics{grid-template-columns:1fr 1fr;}
+}
+@media(max-width:680px){
+  .sidebar{display:none;}
+  .main-content{margin-left:0;}
+  .metrics{grid-template-columns:1fr 1fr;}
+  .page-content{padding:12px;}
+}
+</style>
+</head>
+<body>
+
+<div id="loading-overlay" class="hidden">
+  <div class="spinner"></div>
+  <p id="loading-msg">Connecting to cloud…</p>
+</div>
+
+<!-- ===== LOGIN ===== -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="lt">Inven<span>Pro</span></div>
+      <div class="ls">☁ Online Manufacturing Inventory System</div>
+    </div>
+    <h3>Sign In</h3>
+    <div class="login-desc">Enter your credentials to access the shared inventory</div>
+    <div class="login-error" id="login-error"></div>
+
+    <!-- Google Drive Auto-Save Panel — UPGRADED -->
+    <div id="drive-panel" style="border-radius:10px;margin-bottom:14px;font-size:13px;border:1.5px solid #a5d6a7;overflow:hidden;">
+      <!-- Header -->
+      <div style="background:linear-gradient(90deg,#1b5e20,#2e7d32);padding:10px 14px;display:flex;align-items:center;gap:8px;">
+        <img src="https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png" style="width:20px;height:20px;filter:brightness(0) invert(1);">
+        <b style="color:#fff;font-size:13px;flex:1;">Google Drive Auto-Save</b>
+        <span id="drive-login-badge" style="display:none;background:rgba(255,255,255,0.25);color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700;">● Connected</span>
+      </div>
+      <!-- Disconnected state -->
+      <div id="drive-disconnected" style="padding:12px 14px;background:#f1f8e9;">
+        <div style="font-size:11px;color:#33691e;margin-bottom:10px;line-height:1.5;">
+          🔒 <b>Auto-save</b> all inventory data to your personal Google Drive. Data is <b>never lost</b> even if you clear browser storage.
+        </div>
+
+        <!-- ✅ YOUR APP URL — copy this into Google Console Step 7 -->
+        <div style="background:#fff;border:1.5px solid #81c784;border-radius:7px;padding:9px 11px;margin-bottom:10px;">
+          <div style="font-size:10px;font-weight:700;color:#1b5e20;margin-bottom:5px;">📌 YOUR APP URL — paste this in Google Console (Step 7):</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <code id="login-origin-display" style="flex:1;font-size:11px;background:#e8f5e9;color:#1b5e20;padding:5px 8px;border-radius:5px;border:1px solid #a5d6a7;font-family:monospace;word-break:break-all;"></code>
+            <button onclick="copyOriginUrl()" id="copy-origin-btn" title="Copy URL" style="padding:5px 10px;background:#2e7d32;color:#fff;border:none;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">📋 Copy</button>
+          </div>
+          <div style="font-size:10px;color:#888;margin-top:4px;">👆 Add this exact URL to <b>Authorized JavaScript origins</b> in Google Console</div>
+        </div>
+
+        <button onclick="driveSignIn()" id="drive-signin-btn" style="width:100%;padding:9px;background:#fff;border:1.5px solid #4CAF50;border-radius:7px;cursor:pointer;font-size:13px;font-weight:700;color:#1b5e20;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.15s;">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width:17px;"> Connect Google Drive
+        </button>
+        <div style="font-size:10px;color:#888;text-align:center;margin-top:6px;">First time? →
+          <button onclick="showDriveSetupModal()" style="background:none;border:none;color:#1565c0;font-size:10px;cursor:pointer;text-decoration:underline;padding:0;">📖 Full Setup Guide (get Client ID)</button>
+        </div>
+      </div>
+      <!-- Connected state -->
+      <div id="drive-connected" style="display:none;padding:10px 14px;background:#e8f5e9;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="flex:1;">
+            <div style="font-size:12px;color:#1b5e20;font-weight:700;" id="drive-user-info">✅ Signed in</div>
+            <div style="font-size:10px;color:#555;margin-top:2px;" id="drive-last-save">Last saved: Never</div>
+          </div>
+          <button onclick="driveManualSave()" style="padding:5px 12px;background:#2e7d32;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">💾 Save Now</button>
+          <button onclick="driveSignOut()" style="background:none;border:1px solid #ccc;color:#888;font-size:10px;cursor:pointer;border-radius:5px;padding:4px 8px;">Disconnect</button>
+        </div>
+        <div id="drive-save-progress" style="display:none;margin-top:6px;height:3px;background:#c8e6c9;border-radius:2px;overflow:hidden;">
+          <div id="drive-save-bar" style="height:100%;background:#2e7d32;width:0%;transition:width 0.4s;border-radius:2px;"></div>
+        </div>
+      </div>
+    </div>
+    <!-- Cloud DB setup toggle -->
+    <div style="text-align:center;margin-bottom:8px;">
+      <button onclick="document.getElementById('config-panel').style.display=document.getElementById('config-panel').style.display==='none'?'block':'none'" style="background:none;border:none;color:#aaa;font-size:10px;cursor:pointer;">☁ Also configure JSONbin cloud sync (optional)</button>
+    </div>
+    <div id="config-panel" style="display:none;background:#f0f6ff;border:1px solid #c0d8f5;border-radius:8px;padding:13px 15px;margin-bottom:12px;">
+      <h4 style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:6px;">☁ JSONbin.io Cloud Sync</h4>
+      <div style="font-size:11px;color:#555;margin-bottom:8px;">Enables multi-device sync via JSONbin. Get free credentials at jsonbin.io</div>
+      <label style="font-size:11px;font-weight:700;color:#444;">Bin ID</label>
+      <input type="text" id="cfg-bin-id" placeholder="e.g. 686abc123def456789" spellcheck="false" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid var(--border2);font-size:12px;margin:3px 0 8px;font-family:monospace;">
+      <label style="font-size:11px;font-weight:700;color:#444;">Master API Key</label>
+      <input type="text" id="cfg-api-key" placeholder="$2a$10$..." spellcheck="false" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid var(--border2);font-size:12px;margin:3px 0 8px;font-family:monospace;">
+      <button class="btn btn-primary btn-sm" onclick="saveConfig()" style="width:100%;margin-top:2px;">💾 Save & Test Connection</button>
+      <div class="config-status" id="cfg-status" style="display:none;margin-top:6px;font-size:12px;"></div>
+    </div>
+
+    <div class="login-field">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="Enter username" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()" id="login-btn-el">Login →</button>
+    <div class="login-hint">Default: <b>admin1 / admin123</b></div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="app-screen">
+<div class="app-layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="s-title">Inven<span>Pro</span></div>
+      <div class="s-sub">Manufacturing Inventory</div>
+    </div>
+    <div class="sidebar-user">
+      <div class="su-avatar" id="s-avatar">A</div>
+      <div class="su-info">
+        <div class="su-name" id="s-username">Admin</div>
+        <div class="su-role" id="s-role">Administrator</div>
+      </div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Inventory</div>
+      <div class="nav-item active" onclick="switchTab('daily')" id="nav-daily">
+        <span class="ni">📋</span> Daily Ledger
+      </div>
+      <div class="nav-item" onclick="switchTab('items')" id="nav-items" style="display:none;">
+        <span class="ni">📦</span> Items Master
+      </div>
+      <div class="nav-item" onclick="switchTab('transactions')" id="nav-transactions">
+        <span class="ni">🔄</span> Transactions
+      </div>
+      <div class="nav-section-label">Analytics</div>
+      <div class="nav-item" onclick="switchTab('report')" id="nav-report">
+        <span class="ni">📊</span> Reports
+      </div>
+      <div class="nav-section-label" id="admin-section" style="display:none;">Admin</div>
+      <div class="nav-item" onclick="switchTab('users')" id="nav-users" style="display:none;">
+        <span class="ni">👥</span> Users
+        <span class="nbadge" id="s-alert-badge" style="display:none;background:var(--green);">✓</span>
+      </div>
+      <div class="nav-section-label">Actions</div>
+      <div class="nav-item" onclick="openTxModal('in')"><span class="ni">⬆</span> Stock IN</div>
+      <div class="nav-item" onclick="openTxModal('out')"><span class="ni">⬇</span> Stock OUT</div>
+    </div>
+    <div class="sidebar-bottom">
+      <button onclick="manualSync()">↻ Sync Now</button>
+      <button id="drive-sidebar-btn" onclick="driveManualSave()" style="background:rgba(27,94,32,0.2);color:#a5d6a7;border-color:rgba(27,94,32,0.3);display:none;">☁ Save to Drive</button>
+      <button onclick="openProfileModal()">⚙ My Profile</button>
+      <button onclick="exportBackup()" style="background:rgba(30,126,75,0.15);color:#7fcea0;border-color:rgba(30,126,75,0.3);">⬇ Backup Data</button>
+      <button onclick="document.getElementById('restore-file-input').click()" style="background:rgba(26,111,196,0.15);color:#7ec8f5;border-color:rgba(26,111,196,0.3);">⬆ Restore Backup</button>
+      <input type="file" id="restore-file-input" accept=".json" style="display:none;" onchange="importBackup(this)">
+      <button onclick="doLogout()">⏻ Logout</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title" id="top-title">Daily Ledger <span class="topbar-breadcrumb" id="top-sub"></span></div>
+      <div class="sync-indicator" id="sync-status"><div class="sync-dot"></div> Synced</div>
+      <div id="drive-topbar-status" style="display:none;font-size:11px;color:#2e7d32;align-items:center;gap:5px;padding:5px 10px;border-radius:20px;background:#e8f5e9;border:1px solid #a5d6a7;">
+        <img src="https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png" style="width:13px;height:13px;"> <span id="drive-topbar-text">Drive: Connected</span>
+      </div>
+      <div class="topbar-date" id="top-date"></div>
+      <span id="top-items-count" style="font-size:12px;background:var(--bg);border:1px solid var(--border);padding:4px 10px;border-radius:20px;color:var(--text3);"></span>
+    </div>
+
+    <div class="page-content">
+      <!-- METRICS -->
+      <div class="metrics" id="metrics-bar">
+        <div class="metric-card mc-blue"><div class="mlabel">Opening Stock (Today)</div><div class="mvalue" id="m-open">0</div><div class="msub">Total units — start of day</div></div>
+        <div class="metric-card mc-green"><div class="mlabel">Stock IN (Today)</div><div class="mvalue" id="m-in">+0</div><div class="msub">Received today</div></div>
+        <div class="metric-card mc-red"><div class="mlabel">Stock OUT (Today)</div><div class="mvalue" id="m-out">-0</div><div class="msub">Issued today</div></div>
+        <div class="metric-card mc-dark"><div class="mlabel">Closing Stock (Today)</div><div class="mvalue" id="m-close">0</div><div class="msub" id="m-alert"></div></div>
+      </div>
+
+      <!-- DAILY LEDGER -->
+      <div id="tab-daily">
+        <div class="box">
+          <div class="box-header">
+            <h2>📋 Daily Stock Ledger</h2>
+            <div class="box-actions">
+              <span id="user-role-notice" style="display:none;background:var(--amber-bg);color:var(--amber);padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;">👁 View Only — Stock IN/OUT permitted</span>
+              <input type="date" id="ledger-date" onchange="renderDailyLedger()" style="padding:7px 11px;border-radius:var(--radius);border:1px solid var(--border2);font-size:13px;font-weight:600;">
+              <button class="btn btn-success" onclick="openTxModal('in')">⬆ Stock IN</button>
+              <button class="btn btn-danger" onclick="openTxModal('out')">⬇ Stock OUT</button>
+              <button class="btn" onclick="window.print()">🖨 Print</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr>
+                <th>#</th><th>Item Name</th><th>Category</th><th>Unit</th>
+                <th style="background:#ddeeff;">Opening</th>
+                <th style="background:#ddf3e6;">Stock IN</th>
+                <th style="background:#fde8e8;">Stock OUT</th>
+                <th style="background:#e8eaf8;">Closing</th>
+                <th>Status</th>
+              </tr></thead>
+              <tbody id="daily-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ITEMS MASTER -->
+      <div id="tab-items" style="display:none">
+        <div class="box">
+          <div class="box-header">
+            <h2>📦 Items Master</h2>
+            <div class="box-actions">
+              <button class="btn btn-primary" onclick="openItemModal()" id="btn-add-item">+ Add Item</button>
+              <button class="btn btn-amber" onclick="openBulkUploadModal()" id="btn-bulk-upload">⬆ Bulk Upload (CSV)</button>
+              <button class="btn btn-outline" onclick="exportCSV('items')" id="btn-export-items">⬇ Export CSV</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:9px 18px;background:#fafbfc;border-bottom:1px solid var(--border);font-size:11px;">
+            <span style="font-weight:700;color:var(--text2);">Legend:</span>
+            <span class="badge b-urgent">🔴 Urgent</span>
+            <span class="badge b-immediate">🟡 Stock Immediate</span>
+            <span class="badge b-normal">🟢 Normal</span>
+            <span class="badge b-extra">🔵 Extra Stock</span>
+            <span class="badge b-noreorder">— No Reorder Set</span>
+          </div>
+          <div id="items-welcome" style="display:none;" class="no-data">
+            <div class="ndi">📦</div>
+            <div style="font-size:15px;font-weight:700;color:var(--navy);margin-bottom:8px;">No items yet</div>
+            <div style="color:var(--text4);margin-bottom:16px;">Add your first item to start tracking stock</div>
+            <button class="btn btn-primary" onclick="openItemModal()">+ Add First Item</button>
+          </div>
+          <div style="overflow-x:auto;" id="items-table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Item Name</th><th>Category</th><th>Unit</th><th>Current Stock</th><th>Reorder Level</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="items-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRANSACTIONS -->
+      <div id="tab-transactions" style="display:none">
+        <div class="box">
+          <div class="box-header">
+            <h2>🔄 All Transactions</h2>
+            <div class="box-actions">
+              <button class="btn btn-outline" onclick="exportCSV('tx')">⬇ Export CSV</button>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <label>From:</label><input type="date" id="tx-from" onchange="renderTxTable()">
+            <label>To:</label><input type="date" id="tx-to" onchange="renderTxTable()">
+            <label>Type:</label>
+            <select id="tx-type-filter" onchange="renderTxTable()"><option value="">All</option><option value="in">IN only</option><option value="out">OUT only</option></select>
+            <label>Item:</label>
+            <select id="tx-item-filter" onchange="renderTxTable()"><option value="">All Items</option></select>
+            <button class="btn btn-sm" onclick="clearTxFilters()">✕ Clear</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>#</th><th>Date</th><th>Type</th><th>Item</th><th>Category</th><th>Qty</th><th>Unit</th><th>Reference</th><th>Remarks</th><th>By</th></tr></thead>
+              <tbody id="tx-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORT -->
+      <div id="tab-report" style="display:none">
+        <div class="box">
+          <div class="box-header">
+            <h2>📊 Daily Summary Report</h2>
+            <div class="box-actions">
+              <label style="font-size:12px;color:var(--text2);font-weight:600;">From:</label>
+              <input type="date" id="rep-from" onchange="renderReport()" style="padding:7px 10px;border-radius:var(--radius);border:1px solid var(--border2);font-size:13px;">
+              <label style="font-size:12px;color:var(--text2);font-weight:600;">To:</label>
+              <input type="date" id="rep-to" onchange="renderReport()" style="padding:7px 10px;border-radius:var(--radius);border:1px solid var(--border2);font-size:13px;">
+              <button class="btn btn-outline" onclick="exportCSV('report')">⬇ Export CSV</button>
+              <button class="btn" onclick="window.print()">🖨 Print</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr>
+                <th>#</th><th>Date</th><th>Item Name</th><th>Category</th>
+                <th style="background:#ddeeff;">Opening</th>
+                <th style="background:#ddf3e6;">Total IN</th>
+                <th style="background:#fde8e8;">Total OUT</th>
+                <th style="background:#e8eaf8;">Closing</th>
+                <th>Net</th><th>Status</th>
+              </tr></thead>
+              <tbody id="report-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- USERS (Admin Only) -->
+      <div id="tab-users" style="display:none">
+        <div class="box">
+          <div class="box-header">
+            <h2>👥 User Management</h2>
+            <div class="box-actions">
+              <span id="user-count-badge" style="background:#e8f0fb;color:var(--blue);padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;"></span>
+              <button class="btn btn-primary" onclick="openUserModal()">+ Create User</button>
+              <button class="btn" onclick="confirmResetAllData()" style="color:var(--red);border-color:#f5c6c6;">🗑 Reset All Data</button>
+            </div>
+          </div>
+          <div id="users-table-container" style="overflow-x:auto;"></div>
+        </div>
+      </div>
+
+    </div><!-- end page-content -->
+  </div><!-- end main-content -->
+</div><!-- end app-layout -->
+</div><!-- end app-screen -->
+
+<!-- ===== MODALS ===== -->
+
+<!-- STOCK TX MODAL -->
+<div class="modal-overlay" id="tx-modal">
+  <div class="modal">
+    <h2 id="tx-modal-title">⬆ Add Stock IN</h2>
+    <div class="msub" id="tx-modal-sub">Record goods received</div>
+    <div class="form-row"><label>Date *</label><input type="date" id="tx-date"></div>
+    <div class="form-row">
+      <label>Select Item *</label>
+      <select id="tx-item-sel" onchange="onTxItemChange()"><option value="">— Select an item —</option></select>
+      <div class="avail" id="tx-avail-info"></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label>Quantity *</label><input type="number" id="tx-qty" min="1" placeholder="0" oninput="validateTxQty()"><div class="hint" id="tx-qty-hint"></div></div>
+      <div class="form-row"><label>Unit</label><input type="text" id="tx-unit-show" readonly style="background:#f5f5f5;color:#666;"></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label>Reference No.</label><input type="text" id="tx-ref" placeholder="e.g. PO-001"></div>
+      <div class="form-row"><label>Remarks</label><input type="text" id="tx-remarks" placeholder="Optional"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeTxModal()">Cancel</button>
+      <button class="btn btn-primary" id="tx-submit-btn" onclick="submitTx()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT ITEM MODAL -->
+<div class="modal-overlay" id="item-modal">
+  <div class="modal">
+    <h2 id="item-modal-title">Add New Item</h2>
+    <div class="msub">Fill in the details to add this item</div>
+    <div class="form-row"><label>Item Name *</label><input type="text" id="item-name" placeholder="e.g. Steel Rod 12mm"></div>
+    <div class="form-grid">
+      <div class="form-row"><label>Category *</label>
+        <select id="item-cat">
+          <option>Raw Material</option><option>Semi-Finished</option><option>Finished Goods</option>
+          <option>Component</option><option>Consumable</option><option>Packing Material</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Unit *</label>
+        <select id="item-unit">
+          <option>KG</option><option>Pcs</option><option>Metre</option><option>Box</option>
+          <option>Roll</option><option>Set</option><option>Pair</option><option>Bag</option><option>Yard</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label>Opening Stock</label><input type="number" id="item-stock" min="0" value="0"><div class="hint">Current stock on hand</div></div>
+      <div class="form-row"><label>Reorder Level</label><input type="number" id="item-reorder" min="0" value="0"><div class="hint">Alert when stock falls below</div></div>
+    </div>
+    <div class="form-row"><label>Description</label><input type="text" id="item-desc" placeholder="Optional"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeItemModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitItem()">Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE ITEM -->
+<div class="modal-overlay" id="del-modal">
+  <div class="modal" style="width:420px;">
+    <h2>Delete Item</h2><div class="msub">This action cannot be undone</div>
+    <div class="del-confirm">⚠ Deleting <strong id="del-item-name"></strong> will also remove all its transaction history.</div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeDelModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER MODAL -->
+<div class="modal-overlay" id="user-modal">
+  <div class="modal" style="width:420px;">
+    <h2 id="user-modal-title">Create New User</h2><div class="msub" id="user-modal-sub">Fill all fields</div>
+    <div id="user-modal-error" style="display:none;background:#fdecea;color:var(--red);border-radius:var(--radius);padding:9px 13px;font-size:13px;font-weight:600;margin-bottom:14px;"></div>
+    <div class="form-row"><label>Username *</label><input type="text" id="um-username" placeholder="e.g. ravi123" autocomplete="off"></div>
+    <div class="form-row"><label>Password *</label><input type="password" id="um-password" placeholder="Min 4 characters" autocomplete="new-password"></div>
+    <div class="form-row"><label>Role *</label><select id="um-role"><option value="User">👤 User</option><option value="Admin">👑 Admin</option></select></div>
+    <div class="form-row"><label>Status *</label>
+      <select id="um-status"><option value="active">✅ Active</option><option value="inactive">🔒 Inactive</option></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeUserModal()">Cancel</button>
+      <button class="btn btn-primary" id="um-save-btn" onclick="submitUserModal()">💾 Save User</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE USER -->
+<div class="modal-overlay" id="user-del-modal">
+  <div class="modal" style="width:420px;">
+    <h2 style="color:var(--red);">Delete User</h2><div class="msub">Cannot be undone</div>
+    <div class="del-confirm">Delete user: <strong id="del-user-name"></strong> (<span id="del-user-role"></span> — <span id="del-user-status"></span>)?</div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeUserDelModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDeleteUser()">🗑 Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- MY PROFILE -->
+<div class="modal-overlay" id="profile-modal">
+  <div class="modal" style="width:400px;">
+    <h2>⚙ My Profile</h2><div class="msub">Change your username or password</div>
+    <div class="form-row"><label>New Username *</label><input type="text" id="prof-username"></div>
+    <div class="form-row"><label>Current Password *</label><input type="password" id="prof-current-pass" placeholder="Required to confirm changes"></div>
+    <div class="form-row"><label>New Password <span style="font-weight:400;color:var(--text4)">(leave blank to keep)</span></label><input type="password" id="prof-new-pass"></div>
+    <div id="profile-error" style="display:none;background:#fdecea;color:var(--red);border-radius:var(--radius);padding:9px 13px;font-size:13px;font-weight:600;margin-bottom:8px;"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeProfileModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitProfile()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- BULK UPLOAD -->
+<div class="modal-overlay" id="bulk-upload-modal">
+  <div class="modal" style="width:560px;">
+    <h2>⬆ Bulk Upload Opening Stock</h2><div class="msub">Upload a CSV file to import multiple items at once</div>
+    <div style="background:#f0f6ff;border:1px solid #c0d8f5;border-radius:var(--radius);padding:14px 16px;margin-bottom:18px;">
+      <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px;">📄 Required CSV Format</div>
+      <code style="font-size:11px;background:#e8f0fb;padding:6px 10px;border-radius:5px;display:block;color:var(--blue);">Item Name, Category, Unit, Opening Stock, Reorder Level, Description</code>
+      <div style="margin-top:10px;"><button class="btn btn-sm btn-outline" onclick="downloadBulkTemplate()">⬇ Download Template</button></div>
+    </div>
+    <div class="form-row"><label>Select CSV File</label>
+      <input type="file" id="bulk-file-input" accept=".csv" style="padding:8px;border:1.5px dashed var(--blue);border-radius:var(--radius);background:#f8faff;width:100%;font-size:13px;cursor:pointer;" onchange="previewBulkFile(this)">
+    </div>
+    <div id="bulk-preview-area" style="display:none;">
+      <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px;" id="bulk-preview-title"></div>
+      <div style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius);">
+        <table style="font-size:11px;">
+          <thead><tr style="background:#f5f7fa;">
+            <th style="padding:7px 10px;text-align:left;color:var(--text3);">#</th>
+            <th style="padding:7px 10px;text-align:left;color:var(--text3);">Item Name</th>
+            <th style="padding:7px 10px;text-align:left;color:var(--text3);">Category</th>
+            <th style="padding:7px 10px;text-align:left;color:var(--text3);">Unit</th>
+            <th style="padding:7px 10px;text-align:left;color:var(--text3);">Stock</th>
+            <th style="padding:7px 10px;text-align:left;color:var(--text3);">Reorder</th>
+            <th style="padding:7px 10px;text-align:left;color:var(--text3);">Action</th>
+          </tr></thead>
+          <tbody id="bulk-preview-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="bulk-errors" style="display:none;background:#fdecea;color:var(--red);border-radius:var(--radius);padding:10px 14px;font-size:12px;margin-top:12px;"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeBulkUploadModal()">Cancel</button>
+      <button class="btn btn-primary" id="bulk-import-btn" onclick="confirmBulkImport()" style="display:none;">✅ Import All Items</button>
+    </div>
+  </div>
+</div>
+
+<!-- Google Drive Client ID Setup Modal — UPGRADED -->
+<div class="modal-overlay" id="drive-setup-modal">
+  <div class="modal" style="max-width:520px;">
+    <h2>🔑 Google Drive Setup</h2>
+    <p class="msub">One-time setup — takes about 5 minutes. Your data stays on <b>your</b> Google Drive.</p>
+
+    <!-- Step-by-step accordion -->
+    <div style="margin-bottom:16px;">
+      <div style="background:#e3f2fd;border:1px solid #90caf9;border-radius:8px;padding:0;overflow:hidden;">
+        <div style="padding:10px 14px;background:#1565c0;color:#fff;font-size:12px;font-weight:700;">📋 Step-by-step: Get Your Google Client ID</div>
+        <div style="padding:12px 16px;font-size:12px;line-height:2;color:#1a237e;">
+          <b>Step 1 —</b> Open <a href="https://console.cloud.google.com/" target="_blank" style="color:#1565c0;font-weight:700;">console.cloud.google.com</a> in a new tab<br>
+          <b>Step 2 —</b> Click <b>"Select a project"</b> → <b>"New Project"</b> → name it <i>InvenPro</i> → Create<br>
+          <b>Step 3 —</b> In the left menu: <b>APIs &amp; Services → Library</b> → search <b>"Google Drive API"</b> → Enable<br>
+          <b>Step 4 —</b> Go to <b>APIs &amp; Services → Credentials</b> → <b>"+ Create Credentials"</b> → <b>OAuth client ID</b><br>
+          <b>Step 5 —</b> If prompted, configure <b>OAuth consent screen</b>: choose External, fill App name, save<br>
+          <b>Step 6 —</b> Application type: <b>Web application</b><br>
+          <b>Step 7 —</b> Under <b>Authorized JavaScript origins</b>, add: <span id="current-origin-display" style="font-family:monospace;background:#e8eaf6;padding:1px 5px;border-radius:3px;font-size:11px;color:#303f9f;"></span><br>
+          <b>Step 8 —</b> Click <b>Create</b> → Copy the <b>Client ID</b> (ends in <i>.apps.googleusercontent.com</i>)<br>
+          <b>Step 9 —</b> Paste it below and click Connect ✅
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label>Google OAuth Client ID *</label>
+      <input type="text" id="drive-client-id-input" placeholder="123456789-abc...xyz.apps.googleusercontent.com" spellcheck="false" style="font-family:monospace;font-size:12px;">
+      <div class="hint">🔒 Stored only in your browser — never sent to any server except Google's own servers.</div>
+    </div>
+
+    <!-- Validation message -->
+    <div id="drive-setup-error" style="display:none;background:#fdecea;color:#b71c1c;border-radius:6px;padding:8px 12px;font-size:12px;margin-bottom:8px;"></div>
+
+    <div style="background:#f1f8e9;border:1px solid #a5d6a7;border-radius:6px;padding:10px 12px;font-size:11px;color:#33691e;margin-bottom:14px;">
+      💡 <b>Tip:</b> If you see "redirect_uri_mismatch" after clicking Connect, go back to Google Console and add <b id="current-origin-display2" style="font-family:monospace;"></b> to Authorized JavaScript origins and save.
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" onclick="closeDriveSetupModal()">Cancel</button>
+      <button class="btn btn-success" onclick="saveDriveClientId()">🔗 Save & Connect Google Drive</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+//  GOOGLE DRIVE AUTO-SAVE — UPGRADED
+//  Uses Google Identity Services (GIS) Token Model
+//  Saves to Drive appDataFolder (private, app-only)
+//  Auto-saves every 45 seconds + on every data change
+// ============================================================
+const DRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.appdata';
+const DRIVE_FILE_NAME = 'invenpro_data_v2.json';
+const DRIVE_CFG_KEY  = 'invenpro_drive_cfg_v2';
+const DRIVE_CLIENT_KEY = 'invenpro_drive_client_v2';
+
+let driveToken        = null;
+let driveTokenExpiry  = 0;
+let driveFileId       = null;
+let driveUserEmail    = '';
+let driveAutoSaveTimer= null;
+let driveSaving       = false;
+let drivePendingSave  = false;
+
+// ── Persist Drive config ──
+function loadDriveCfg(){
+  try{const d=JSON.parse(localStorage.getItem(DRIVE_CFG_KEY)||'{}');
+    driveFileId=d.fileId||null;driveUserEmail=d.email||'';
+  }catch(e){}
+}
+function saveDriveCfg(){
+  localStorage.setItem(DRIVE_CFG_KEY,JSON.stringify({fileId:driveFileId,email:driveUserEmail}));
+}
+function clearDriveCfg(){localStorage.removeItem(DRIVE_CFG_KEY);}
+
+function getDriveClientId(){ return localStorage.getItem(DRIVE_CLIENT_KEY)||''; }
+
+// ── OAuth Sign-In ──
+function driveSignIn(){
+  const clientId=getDriveClientId();
+  if(!clientId){ showDriveSetupModal(); return; }
+  const btn=document.getElementById('drive-signin-btn');
+  if(btn){btn.disabled=true;btn.textContent='Connecting…';}
+  if(typeof google==='undefined'||!google.accounts){
+    const s=document.createElement('script');
+    s.src='https://accounts.google.com/gsi/client';
+    s.onload=()=>_doGSISignIn(clientId);
+    s.onerror=()=>{
+      showToast('⚠ Cannot load Google Sign-In. Check your internet connection.','error');
+      if(btn){btn.disabled=false;btn.innerHTML='<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width:17px;"> Connect Google Drive';}
+    };
+    document.head.appendChild(s);
+  } else {
+    _doGSISignIn(clientId);
+  }
+}
+
+function _doGSISignIn(clientId){
+  try{
+    const client=google.accounts.oauth2.initTokenClient({
+      client_id:clientId,
+      scope:DRIVE_SCOPES,
+      callback:(resp)=>{
+        const btn=document.getElementById('drive-signin-btn');
+        if(resp.error){
+          showToast('Google sign-in failed: '+resp.error,'error');
+          if(btn){btn.disabled=false;btn.innerHTML='<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width:17px;"> Connect Google Drive';}
+          return;
+        }
+        driveToken=resp.access_token;
+        // GIS tokens expire in 3600s
+        driveTokenExpiry=Date.now()+(resp.expires_in?resp.expires_in*1000:3500000);
+        fetchDriveUserInfo().then(()=>onDriveConnected());
+      }
+    });
+    client.requestAccessToken();
+  }catch(e){
+    showToast('Google OAuth error: '+e.message,'error');
+    const btn=document.getElementById('drive-signin-btn');
+    if(btn){btn.disabled=false;btn.innerHTML='<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width:17px;"> Connect Google Drive';}
+  }
+}
+
+async function fetchDriveUserInfo(){
+  try{
+    const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+driveToken}});
+    const d=await r.json();
+    driveUserEmail=d.email||d.name||'Google User';
+  }catch(e){driveUserEmail='Google User';}
+}
+
+async function onDriveConnected(){
+  saveDriveCfg();
+  updateDriveUI(true);
+  showToast('✅ Google Drive connected! Auto-saving enabled.','success');
+  // Try to load existing data from Drive
+  const loaded=await driveLoadData();
+  if(loaded){
+    showToast('📂 Data restored from Google Drive!','success');
+    renderAll();
+  }
+  startDriveAutoSave();
+}
+
+function driveSignOut(){
+  driveToken=null;driveFileId=null;driveUserEmail='';driveTokenExpiry=0;
+  clearDriveCfg();stopDriveAutoSave();
+  updateDriveUI(false);
+  showToast('Google Drive disconnected','info');
+}
+
+function isDriveTokenValid(){
+  return driveToken && Date.now()<driveTokenExpiry-30000;
+}
+
+// ── UI Updates ──
+function updateDriveUI(connected){
+  document.getElementById('drive-disconnected').style.display=connected?'none':'block';
+  document.getElementById('drive-connected').style.display=connected?'block':'none';
+  const badge=document.getElementById('drive-login-badge');
+  if(badge)badge.style.display=connected?'inline':'none';
+  if(connected&&driveUserEmail){
+    const ui=document.getElementById('drive-user-info');
+    if(ui)ui.textContent='✅ '+driveUserEmail;
+  }
+  // Topbar indicator
+  const tb=document.getElementById('drive-topbar-status');
+  if(tb)tb.style.display=connected?'flex':'none';
+  // Sidebar button
+  const sb=document.getElementById('drive-sidebar-btn');
+  if(sb)sb.style.display=connected?'block':'none';
+}
+
+function setDriveLastSave(ts){
+  const el=document.getElementById('drive-last-save');
+  if(el)el.textContent='Last saved: '+ts;
+  const tb=document.getElementById('drive-topbar-text');
+  if(tb)tb.textContent='Drive: Saved '+ts;
+}
+function setDriveTopbarSaving(){
+  const tb=document.getElementById('drive-topbar-text');
+  if(tb)tb.textContent='Drive: Saving…';
+}
+
+// ── Animated save progress bar ──
+function showDriveSaveProgress(){
+  const bar=document.getElementById('drive-save-bar');
+  const prog=document.getElementById('drive-save-progress');
+  if(!bar||!prog)return;
+  prog.style.display='block';bar.style.width='0%';
+  setTimeout(()=>{bar.style.width='70%';},50);
+}
+function hideDriveSaveProgress(){
+  const bar=document.getElementById('drive-save-bar');
+  const prog=document.getElementById('drive-save-progress');
+  if(!bar||!prog)return;
+  bar.style.width='100%';
+  setTimeout(()=>{prog.style.display='none';bar.style.width='0%';},600);
+}
+
+// ── Find or create app data file on Drive ──
+async function getDriveFileId(){
+  if(driveFileId)return driveFileId;
+  try{
+    // Search appDataFolder
+    const r=await fetch(
+      `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name+%3D+'${DRIVE_FILE_NAME}'&fields=files(id,name)`,
+      {headers:{Authorization:'Bearer '+driveToken}}
+    );
+    const res=await r.json();
+    if(res.files&&res.files.length>0){
+      driveFileId=res.files[0].id;saveDriveCfg();return driveFileId;
+    }
+    // Create new file in appDataFolder
+    const mc=await fetch('https://www.googleapis.com/drive/v3/files',{
+      method:'POST',
+      headers:{Authorization:'Bearer '+driveToken,'Content-Type':'application/json'},
+      body:JSON.stringify({name:DRIVE_FILE_NAME,parents:['appDataFolder'],mimeType:'application/json'})
+    });
+    const mj=await mc.json();
+    if(!mj.id)throw new Error('File create failed');
+    driveFileId=mj.id;saveDriveCfg();return driveFileId;
+  }catch(e){throw e;}
+}
+
+// ── Save data to Drive (multipart upload) ──
+async function driveSaveData(){
+  if(!isDriveTokenValid()){
+    driveToken=null;updateDriveUI(false);
+    showToast('⚠ Drive session expired. Please reconnect.','error');
+    return;
+  }
+  if(driveSaving){drivePendingSave=true;return;}
+  driveSaving=true;
+  showDriveSaveProgress();
+  setDriveTopbarSaving();
+  try{
+    const fid=await getDriveFileId();
+    const payload=JSON.stringify(buildSaveObj());
+    const boundary='invenpro_mp_'+Date.now();
+    const meta=JSON.stringify({name:DRIVE_FILE_NAME,mimeType:'application/json'});
+    const body=[
+      `--${boundary}`,
+      'Content-Type: application/json; charset=UTF-8',
+      '',
+      meta,
+      `--${boundary}`,
+      'Content-Type: application/json',
+      '',
+      payload,
+      `--${boundary}--`
+    ].join('\r\n');
+    const res=await fetch(
+      `https://www.googleapis.com/upload/drive/v3/files/${fid}?uploadType=multipart&fields=id,modifiedTime`,
+      {method:'PATCH',headers:{Authorization:'Bearer '+driveToken,'Content-Type':`multipart/related; boundary=${boundary}`},body}
+    );
+    if(res.status===401||res.status===403){
+      driveToken=null;updateDriveUI(false);
+      showToast('⚠ Drive session expired. Please reconnect.','error');
+      return;
+    }
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const now=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    setDriveLastSave(now);
+  }catch(e){
+    const tb=document.getElementById('drive-topbar-text');
+    if(tb)tb.textContent='Drive: Save failed';
+    console.error('Drive save error:',e);
+  }finally{
+    driveSaving=false;hideDriveSaveProgress();
+    if(drivePendingSave){drivePendingSave=false;driveSaveData();}
+  }
+}
+
+// ── Load data from Drive ──
+async function driveLoadData(){
+  if(!isDriveTokenValid())return false;
+  try{
+    const fid=await getDriveFileId();
+    if(!fid)return false;
+    const res=await fetch(`https://www.googleapis.com/drive/v3/files/${fid}?alt=media`,{
+      headers:{Authorization:'Bearer '+driveToken}
+    });
+    if(!res.ok)return false;
+    const data=await res.json();
+    if(data&&(data.items||data.users)){
+      USERS=data.users&&data.users.length?data.users:[...DEFAULT_USERS];
+      items=data.items||[];
+      transactions=data.transactions||[];
+      nextItemId=data.nextItemId||nextItemId;
+      nextTxId=data.nextTxId||nextTxId;
+      return true;
+    }
+  }catch(e){console.warn('Drive load:',e);}
+  return false;
+}
+
+// ── Auto-save every 45 seconds ──
+function startDriveAutoSave(){
+  stopDriveAutoSave();
+  driveAutoSaveTimer=setInterval(()=>{
+    if(isDriveTokenValid())driveSaveData();
+    else{clearInterval(driveAutoSaveTimer);updateDriveUI(false);}
+  },45000);
+}
+function stopDriveAutoSave(){
+  if(driveAutoSaveTimer){clearInterval(driveAutoSaveTimer);driveAutoSaveTimer=null;}
+}
+
+async function driveManualSave(){
+  if(!isDriveTokenValid()){
+    showToast('Connect Google Drive first to save','error');
+    updateDriveUI(false);return;
+  }
+  await driveSaveData();
+  showToast('✅ Saved to Google Drive','success');
+}
+
+// ── Client ID setup modal ──
+function showDriveSetupModal(){
+  // Pre-fill current origin for the user
+  const origin=window.location.origin||window.location.protocol+'//'+window.location.host;
+  const els=['current-origin-display','current-origin-display2'];
+  els.forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=origin;});
+  const inp=document.getElementById('drive-client-id-input');
+  if(inp)inp.value=getDriveClientId();
+  document.getElementById('drive-setup-modal').classList.add('open');
+}
+function closeDriveSetupModal(){
+  document.getElementById('drive-setup-modal').classList.remove('open');
+  document.getElementById('drive-setup-error').style.display='none';
+}
+function saveDriveClientId(){
+  const val=(document.getElementById('drive-client-id-input').value||'').trim();
+  const errEl=document.getElementById('drive-setup-error');
+  if(!val){errEl.textContent='⚠ Please enter your Google Client ID.';errEl.style.display='block';return;}
+  if(!val.includes('.apps.googleusercontent.com')){
+    errEl.textContent='⚠ Invalid Client ID — it should end with .apps.googleusercontent.com';
+    errEl.style.display='block';return;
+  }
+  errEl.style.display='none';
+  localStorage.setItem(DRIVE_CLIENT_KEY,val);
+  closeDriveSetupModal();
+  driveSignIn();
+}
+
+// ── Copy origin URL to clipboard ──
+function copyOriginUrl(){
+  const url=window.location.origin||(window.location.protocol+'//'+window.location.host);
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(url).then(()=>{
+      const btn=document.getElementById('copy-origin-btn');
+      if(btn){btn.textContent='✅ Copied!';setTimeout(()=>{btn.textContent='📋 Copy';},2000);}
+    }).catch(()=>fallbackCopy(url));
+  } else { fallbackCopy(url); }
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');ta.value=text;
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');showToast('✅ URL copied!','success');}catch(e){}
+  document.body.removeChild(ta);
+}
+
+// ── Fill origin URL on page load ──
+(function fillOriginDisplays(){
+  const url=window.location.origin||(window.location.protocol+'//'+window.location.host)||'Open this file via a local server (e.g. Live Server)';
+  ['login-origin-display','current-origin-display','current-origin-display2'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.textContent=url;
+  });
+  // Warn if running as file://
+  if(window.location.protocol==='file:'){
+    const el=document.getElementById('login-origin-display');
+    if(el){
+      el.textContent='⚠ file:// not supported — open via Live Server or localhost';
+      el.style.color='#b71c1c';el.style.background='#fdecea';el.style.borderColor='#ef9a9a';
+    }
+  }
+})();
+
+// ── Init ──
+loadDriveCfg();
+
+// ============================================================
+//  CONFIG — stored in localStorage so user only enters once
+// ============================================================
+const CFG_KEY = 'invenpro_cfg';
+
+function loadConfig() {
+  try { return JSON.parse(localStorage.getItem(CFG_KEY)) || {}; } catch(e) { return {}; }
+}
+function saveConfigToStorage(binId, apiKey) {
+  localStorage.setItem(CFG_KEY, JSON.stringify({binId, apiKey}));
+}
+
+let cfg = loadConfig();
+
+function getJSONbinBase() {
+  return 'https://api.jsonbin.io/v3/b/' + (cfg.binId || '');
+}
+function getAPIKey() {
+  return cfg.apiKey || '';
+}
+
+function initConfigPanel() {
+  const panel = document.getElementById('config-panel');
+  if (cfg.binId && cfg.apiKey) {
+    panel.style.display = 'none'; // Already configured
+    document.getElementById('cfg-bin-id').value = cfg.binId || '';
+    document.getElementById('cfg-api-key').value = cfg.apiKey || '';
+  } else {
+    panel.style.display = 'none'; // Hidden by default — toggle button reveals it
+  }
+}
+
+async function saveConfig() {
+  const binId  = document.getElementById('cfg-bin-id').value.trim();
+  const apiKey = document.getElementById('cfg-api-key').value.trim();
+  const status = document.getElementById('cfg-status');
+  if (!binId || !apiKey) {
+    status.style.display='flex'; status.style.color='var(--red)';
+    status.textContent = '❌ Both fields are required.'; return;
+  }
+  status.style.display='flex'; status.style.color='var(--blue)';
+  status.textContent = '⟳ Testing connection…';
+  try {
+    const res = await fetch('https://api.jsonbin.io/v3/b/' + binId + '/latest', {
+      headers: { 'X-Master-Key': apiKey, 'X-Bin-Meta': 'false' }
+    });
+    if (res.status === 401) throw new Error('Invalid API Key');
+    if (res.status === 404) throw new Error('Bin ID not found');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    cfg = { binId, apiKey };
+    saveConfigToStorage(binId, apiKey);
+    status.style.color='var(--green)';
+    status.textContent = '✅ Connected! You can now login.';
+    document.getElementById('config-panel').style.display = 'none';
+  } catch(e) {
+    status.style.color='var(--red)';
+    status.textContent = '❌ ' + e.message;
+  }
+}
+
+// ============================================================
+//  JSONBIN CLOUD LAYER — Fixed & Robust
+// ============================================================
+function setSyncStatus(state, msg) {
+  const el = document.getElementById('sync-status');
+  if (!el) return;
+  if (state === 'syncing') { el.innerHTML = '<div class="sync-dot" style="background:#f0a500;animation:none;"></div> ' + (msg||'Syncing…'); el.className = 'sync-indicator syncing'; }
+  else if (state === 'synced') { el.innerHTML = '<div class="sync-dot"></div> Synced'; el.className = 'sync-indicator'; }
+  else if (state === 'error') { el.innerHTML = '<div class="sync-dot" style="background:var(--red);animation:none;"></div> Sync error'; el.className = 'sync-indicator error'; }
+}
+
+async function cloudSave(data, retries=2) {
+  if (!cfg.binId || !cfg.apiKey) {
+    // Local mode: save to localStorage
+    try{localStorage.setItem('invenpro_local',JSON.stringify(data));setSyncStatus('synced');}catch(e){setSyncStatus('error');}
+    return true;
+  }
+  setSyncStatus('syncing', 'Saving…');
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(getJSONbinBase(), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Master-Key': getAPIKey() },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) {
+        const t = await res.text().catch(()=>'');
+        throw new Error('HTTP ' + res.status + (t ? ' — ' + t.slice(0,80) : ''));
+      }
+      setSyncStatus('synced');
+      return true;
+    } catch(e) {
+      if (attempt === retries) {
+        setSyncStatus('error');
+        showToast('⚠ Sync failed: ' + e.message, 'error');
+        return false;
+      }
+      await new Promise(r => setTimeout(r, 1500*(attempt+1)));
+    }
+  }
+}
+
+async function cloudLoad() {
+  if (!cfg.binId || !cfg.apiKey) return null;
+  try {
+    const res = await fetch(getJSONbinBase() + '/latest', {
+      headers: { 'X-Master-Key': getAPIKey(), 'X-Bin-Meta': 'false' }
+    });
+    if (res.status === 401) throw new Error('Invalid API Key — update credentials in cloud setup');
+    if (res.status === 404) throw new Error('Bin ID not found — update credentials in cloud setup');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    return json.record || json;
+  } catch(e) {
+    setSyncStatus('error');
+    showToast('⚠ Cloud load: ' + e.message, 'error');
+    return null;
+  }
+}
+
+// ============================================================
+//  DEFAULT DATA
+// ============================================================
+const DEFAULT_USERS = [
+  {username:'admin1',password:'admin123',role:'Admin',status:'active'},
+  {username:'admin2',password:'admin456',role:'Admin',status:'active'},
+  {username:'user1', password:'user111', role:'User', status:'active'},
+  {username:'user2', password:'user222', role:'User', status:'active'},
+  {username:'user3', password:'user333', role:'User', status:'active'},
+];
+
+// ============================================================
+//  STATE
+// ============================================================
+let USERS=[],items=[],transactions=[];
+let nextItemId=1,nextTxId=1;
+let currentRole='',currentUsername='';
+const todayStr=new Date().toISOString().slice(0,10);
+let autoRefreshTimer=null;
+
+// ============================================================
+//  INIT
+// ============================================================
+async function initCloud() {
+  setLoading(true,'Initializing…');
+  initConfigPanel();
+
+  if (!cfg.binId || !cfg.apiKey) {
+    // Local mode: preload from localStorage if available
+    try{const saved=localStorage.getItem('invenpro_local');if(saved){const d=JSON.parse(saved);USERS=d.users||[...DEFAULT_USERS];items=d.items||[];transactions=d.transactions||[];nextItemId=d.nextItemId||1;nextTxId=d.nextTxId||1;}else{USERS=[...DEFAULT_USERS];}}catch(e){USERS=[...DEFAULT_USERS];}
+    setLoading(false);
+    document.getElementById('login-screen').style.display='flex';
+    return;
+  }
+
+  const data = await cloudLoad();
+  if (data) {
+    USERS = data.users || [...DEFAULT_USERS];
+    items = data.items || [];
+    transactions = data.transactions || [];
+    nextItemId = data.nextItemId || 1;
+    nextTxId = data.nextTxId || 1;
+  } else {
+    USERS=[...DEFAULT_USERS];items=[];transactions=[];nextItemId=1;nextTxId=1;
+    await cloudSave(buildSaveObj());
+  }
+  setLoading(false);
+  document.getElementById('login-screen').style.display='flex';
+}
+
+function buildSaveObj(){return{users:USERS,items,transactions,nextItemId,nextTxId,savedAt:new Date().toISOString()};}
+async function saveData(){
+  await cloudSave(buildSaveObj());
+  if(isDriveTokenValid()){driveSaveData();} // non-blocking Drive save on every change
+}
+
+function startAutoRefresh(){
+  autoRefreshTimer=setInterval(async()=>{
+    const data=await cloudLoad();
+    if(!data)return;
+    items=data.items||[];
+    transactions=data.transactions||[];
+    USERS=data.users||USERS;
+    nextItemId=data.nextItemId||nextItemId;
+    nextTxId=data.nextTxId||nextTxId;
+    renderAll();
+  },30000);
+}
+function stopAutoRefresh(){if(autoRefreshTimer)clearInterval(autoRefreshTimer);}
+
+async function manualSync(){
+  if(!cfg.binId||!cfg.apiKey){showToast('Running in local mode — data saved to this browser','info');return;}
+  setSyncStatus('syncing','Loading…');
+  const data=await cloudLoad();
+  if(data){
+    items=data.items||[];transactions=data.transactions||[];
+    USERS=data.users||USERS;nextItemId=data.nextItemId||nextItemId;nextTxId=data.nextTxId||nextTxId;
+    renderAll();setSyncStatus('synced');showToast('✅ Synced from cloud','success');
+  }
+}
+
+// ============================================================
+//  LOADING
+// ============================================================
+function setLoading(show,msg){
+  const el=document.getElementById('loading-overlay');
+  if(msg)document.getElementById('loading-msg').textContent=msg;
+  el.classList.toggle('hidden',!show);
+}
+
+// ============================================================
+//  LOGIN / LOGOUT
+// ============================================================
+async function doLogin(){
+  const u=document.getElementById('login-user').value.trim();
+  const p=document.getElementById('login-pass').value;
+  const errEl=document.getElementById('login-error');
+  const btn=document.getElementById('login-btn-el');
+  errEl.style.display='none';
+
+  if(cfg.binId&&cfg.apiKey){
+    setLoading(true,'Authenticating…');btn.disabled=true;
+    const data=await cloudLoad();
+    if(data){USERS=data.users||USERS;items=data.items||[];transactions=data.transactions||[];nextItemId=data.nextItemId||nextItemId;nextTxId=data.nextTxId||nextTxId;}
+    setLoading(false);btn.disabled=false;
+  } else {
+    // Local mode: load from localStorage
+    try{const saved=localStorage.getItem('invenpro_local');if(saved){const d=JSON.parse(saved);USERS=d.users||USERS;items=d.items||[];transactions=d.transactions||[];nextItemId=d.nextItemId||nextItemId;nextTxId=d.nextTxId||nextTxId;}}catch(e){}
+  }
+
+  const found=USERS.find(x=>x.username===u&&x.password===p);
+  if(found){
+    if(found.status==='inactive'){
+      errEl.textContent='🔒 Your account is inactive. Contact the administrator.';
+      errEl.style.display='block';document.getElementById('login-pass').value='';return;
+    }
+    currentRole=found.role;currentUsername=found.username;
+    errEl.style.display='none';
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app-screen').style.display='block';
+    document.getElementById('s-username').textContent=found.username;
+    document.getElementById('s-role').textContent=found.role==='Admin'?'Administrator':'Staff User';
+    document.getElementById('s-avatar').textContent=found.username[0].toUpperCase();
+    document.getElementById('top-date').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+    document.getElementById('ledger-date').value=todayStr;
+    applyRoleAccess();renderAll();startAutoRefresh();
+    if(!cfg.binId||!cfg.apiKey){const si=document.getElementById('sync-status');if(si){si.innerHTML='<div class="sync-dot" style="background:#888;animation:none;"></div> Local Mode';si.className='sync-indicator';}}
+    // Restore Drive UI if email is remembered (token must be re-acquired)
+    if(driveUserEmail){
+      document.getElementById('drive-user-info').textContent='✅ '+driveUserEmail;
+      document.getElementById('drive-last-save').textContent='Last saved: This session';
+    }
+    showToast('Welcome back, '+found.username+'!','success');
+  } else {
+    errEl.textContent='❌ Invalid username or password.';
+    errEl.style.display='block';document.getElementById('login-pass').value='';
+    document.getElementById('login-pass').focus();
+  }
+}
+
+function applyRoleAccess(){
+  const admin=currentRole==='Admin';
+  document.getElementById('nav-items').style.display=admin?'':'none';
+  document.getElementById('nav-users').style.display=admin?'':'none';
+  document.getElementById('admin-section').style.display=admin?'':'none';
+  const notice=document.getElementById('user-role-notice');
+  if(notice)notice.style.display=admin?'none':'inline-block';
+}
+function isAdmin(){return currentRole==='Admin';}
+
+// ============================================================
+//  BACKUP / RESTORE
+// ============================================================
+function exportBackup(){
+  const backup={
+    _version:1,
+    _app:'InvenPro',
+    _exportedAt:new Date().toISOString(),
+    _exportedBy:currentUsername,
+    users:USERS,
+    items,
+    transactions,
+    nextItemId,
+    nextTxId
+  };
+  const json=JSON.stringify(backup,null,2);
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const date=new Date().toISOString().slice(0,10);
+  a.href=url;a.download=`InvenPro_Backup_${date}.json`;a.click();
+  URL.revokeObjectURL(url);
+  showToast('✅ Backup downloaded successfully!','success');
+}
+
+function importBackup(input){
+  const file=input.files[0];
+  if(!file){return;}
+  if(!file.name.endsWith('.json')){showToast('⚠ Please select a valid .json backup file','error');input.value='';return;}
+
+  const reader=new FileReader();
+  reader.onload=async(e)=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(data._app!=='InvenPro'){showToast('⚠ This file is not an InvenPro backup','error');input.value='';return;}
+
+      const itemCount=(data.items||[]).length;
+      const txCount=(data.transactions||[]).length;
+      const exportDate=data._exportedAt?new Date(data._exportedAt).toLocaleString('en-IN'):'Unknown';
+
+      const confirmed=confirm(
+        `Restore Backup?\n\n` +
+        `Exported: ${exportDate}\n` +
+        `By: ${data._exportedBy||'Unknown'}\n` +
+        `Items: ${itemCount}\n` +
+        `Transactions: ${txCount}\n\n` +
+        `⚠ This will REPLACE all current data. Are you sure?`
+      );
+      if(!confirmed){input.value='';return;}
+
+      setLoading(true,'Restoring backup…');
+      USERS=data.users||[...DEFAULT_USERS];
+      items=data.items||[];
+      transactions=data.transactions||[];
+      nextItemId=data.nextItemId||1;
+      nextTxId=data.nextTxId||1;
+
+      await saveData();
+      setLoading(false);
+      renderAll();
+      showToast(`✅ Restored: ${itemCount} items, ${txCount} transactions`,'success');
+    }catch(err){
+      setLoading(false);
+      showToast('⚠ Failed to read backup file: '+err.message,'error');
+    }
+    input.value='';
+  };
+  reader.readAsText(file,'UTF-8');
+}
+
+function doLogout(){
+  stopAutoRefresh();stopDriveAutoSave();currentRole='';currentUsername='';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('app-screen').style.display='none';
+  document.getElementById('login-user').value='';document.getElementById('login-pass').value='';
+  switchTab('daily');
+}
+
+// ============================================================
+//  STOCK CALC
+// ============================================================
+function getItem(id){return items.find(i=>i.id===id);}
+
+function getStockOn(itemId,date){
+  const item=getItem(itemId);if(!item)return 0;
+  let stock=item.stock;
+  const later=transactions.filter(t=>t.itemId===itemId&&t.date>date);
+  for(const t of later)stock=t.type==='in'?stock-t.qty:stock+t.qty;
+  return Math.max(0,stock);
+}
+
+function getStockLabel(stock,reorder){
+  if(!reorder||reorder<=0)return{cls:'b-noreorder',label:'— No Reorder Set'};
+  const pct=(stock/reorder)*100;
+  if(pct<33)return{cls:'b-urgent',label:`🔴 Urgent (${Math.round(pct)}%)`};
+  if(pct<66)return{cls:'b-immediate',label:`🟡 Immediate (${Math.round(pct)}%)`};
+  if(pct<=100)return{cls:'b-normal',label:`🟢 Normal (${Math.round(pct)}%)`};
+  return{cls:'b-extra',label:`🔵 Extra (${Math.round(pct)}%)`};
+}
+
+function getDayRows(date){
+  const ids=[...new Set(transactions.filter(t=>t.date===date).map(t=>t.itemId))];
+  return ids.map(itemId=>{
+    const item=getItem(itemId);if(!item)return null;
+    const txs=transactions.filter(t=>t.itemId===itemId&&t.date===date);
+    const inQ=txs.filter(t=>t.type==='in').reduce((s,t)=>s+t.qty,0);
+    const outQ=txs.filter(t=>t.type==='out').reduce((s,t)=>s+t.qty,0);
+    const closing=getStockOn(itemId,date);
+    const opening=closing-inQ+outQ;
+    return{item,opening,inQ,outQ,closing};
+  }).filter(Boolean);
+}
+
+function dStr(date){return new Date(date+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});}
+function dRelative(days){const d=new Date(todayStr);d.setDate(d.getDate()+days);return d.toISOString().slice(0,10);}
+
+// ============================================================
+//  METRICS
+// ============================================================
+function renderMetrics(){
+  const rows=getDayRows(todayStr);
+  let open=0,inQ=0,outQ=0,close=0;
+  rows.forEach(r=>{open+=r.opening;inQ+=r.inQ;outQ+=r.outQ;close+=r.closing;});
+  document.getElementById('m-open').textContent=open.toLocaleString('en-IN');
+  document.getElementById('m-in').textContent='+'+inQ.toLocaleString('en-IN');
+  document.getElementById('m-out').textContent='-'+outQ.toLocaleString('en-IN');
+  document.getElementById('m-close').textContent=close.toLocaleString('en-IN');
+  const urgent=items.filter(i=>i.reorder>0&&(i.stock/i.reorder)*100<33).length;
+  const immed=items.filter(i=>i.reorder>0&&(i.stock/i.reorder)*100>=33&&(i.stock/i.reorder)*100<66).length;
+  document.getElementById('m-alert').textContent=
+    urgent>0?`🔴 ${urgent} item(s) URGENT`:
+    immed>0?`🟡 ${immed} item(s) need restocking`:
+    items.length>0?'🟢 All stock levels OK':'Add items to begin';
+  document.getElementById('top-items-count').textContent=items.length+' item'+(items.length!==1?'s':'');
+}
+
+// ============================================================
+//  DAILY LEDGER
+// ============================================================
+function renderDailyLedger(){
+  const date=document.getElementById('ledger-date').value||todayStr;
+  const rows=getDayRows(date);
+  const tbody=document.getElementById('daily-body');
+  if(items.length===0){
+    tbody.innerHTML=`<tr><td colspan="9" class="no-data"><div class="ndi">📋</div><div style="font-size:15px;font-weight:700;color:var(--navy);margin-bottom:8px;">No items in inventory</div><div style="color:var(--text4);margin-bottom:16px;">Go to Items Master tab and add your items</div><button class="btn btn-primary" onclick="switchTab('items')">Go to Items Master</button></td></tr>`;
+    return;
+  }
+  if(rows.length===0){
+    tbody.innerHTML=`<tr><td colspan="9" class="no-data"><div class="ndi">📅</div><div style="font-size:15px;font-weight:700;color:var(--navy);margin-bottom:8px;">No transactions on ${dStr(date)}</div><div style="color:var(--text4)">Use Stock IN / OUT to record movements</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML=rows.map((r,idx)=>{
+    const sl=getStockLabel(r.closing,r.item.reorder);
+    return`<tr>
+      <td style="color:var(--text4);font-size:12px">${idx+1}</td>
+      <td><div class="item-name">${r.item.name}</div>${r.item.desc?`<div style="font-size:11px;color:var(--text4)">${r.item.desc}</div>`:''}</td>
+      <td><span class="badge b-cat">${r.item.category}</span></td>
+      <td style="color:var(--text3)">${r.item.unit}</td>
+      <td style="font-weight:700;color:var(--blue);background:#f0f6ff">${r.opening.toLocaleString('en-IN')}</td>
+      <td style="font-weight:700;color:var(--green);background:#f0faf5">${r.inQ>0?'+'+r.inQ.toLocaleString('en-IN'):'<span style="color:#ddd">—</span>'}</td>
+      <td style="font-weight:700;color:var(--red);background:#fff5f5">${r.outQ>0?'-'+r.outQ.toLocaleString('en-IN'):'<span style="color:#ddd">—</span>'}</td>
+      <td style="font-weight:700;color:var(--navy);background:#f3f4ff">${r.closing.toLocaleString('en-IN')}</td>
+      <td><span class="badge ${sl.cls}">${sl.label}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+//  ITEMS TABLE
+// ============================================================
+function renderItemsTable(){
+  const tbody=document.getElementById('items-body');
+  const wrap=document.getElementById('items-table-wrap');
+  const welcome=document.getElementById('items-welcome');
+  if(items.length===0){welcome.style.display='block';wrap.style.display='none';return;}
+  welcome.style.display='none';wrap.style.display='block';
+  tbody.innerHTML=items.map((item,idx)=>{
+    const sl=getStockLabel(item.stock,item.reorder);
+    const sc=sl.cls==='b-urgent'?'#9b1c1c':sl.cls==='b-immediate'?'#7c4f00':sl.cls==='b-extra'?'#0d4f8c':'#1e5c35';
+    return`<tr>
+      <td style="color:var(--text4);font-size:12px">${idx+1}</td>
+      <td><div class="item-name">${item.name}</div>${item.desc?`<div style="font-size:11px;color:var(--text4)">${item.desc}</div>`:''}</td>
+      <td><span class="badge b-cat">${item.category}</span></td>
+      <td style="color:var(--text3)">${item.unit}</td>
+      <td style="font-weight:700;color:${sc};font-size:15px">${item.stock.toLocaleString('en-IN')}</td>
+      <td style="color:var(--text3)">${item.reorder>0?item.reorder.toLocaleString('en-IN'):'—'}</td>
+      <td><span class="badge ${sl.cls}">${sl.label}</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-xs btn-success" onclick="openTxModal('in',${item.id})">+IN</button>
+        <button class="btn btn-xs btn-danger" onclick="openTxModal('out',${item.id})" style="margin:0 4px">-OUT</button>
+        ${isAdmin()?`<button class="btn btn-xs btn-outline" onclick="openEditItem(${item.id})">✎ Edit</button>
+        <button class="btn btn-xs" onclick="openDelModal(${item.id})" style="color:var(--red);border-color:#f5c6c6;margin-left:4px">✕</button>`:''}
+      </td>
+    </tr>`;
+  }).join('');
+  const sel=document.getElementById('tx-item-filter');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">All Items</option>'+items.map(i=>`<option value="${i.id}">${i.name}</option>`).join('');
+  sel.value=cur;
+  const txSel=document.getElementById('tx-item-sel');
+  const curTx=txSel.value;
+  txSel.innerHTML='<option value="">— Select an item —</option>'+items.map(i=>`<option value="${i.id}">${i.name} (${i.unit})</option>`).join('');
+  txSel.value=curTx;
+}
+
+// ============================================================
+//  TRANSACTIONS
+// ============================================================
+function renderTxTable(){
+  const from=document.getElementById('tx-from').value;
+  const to=document.getElementById('tx-to').value;
+  const type=document.getElementById('tx-type-filter').value;
+  const itemId=parseInt(document.getElementById('tx-item-filter').value)||null;
+  let txs=[...transactions].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  if(from)txs=txs.filter(t=>t.date>=from);
+  if(to)txs=txs.filter(t=>t.date<=to);
+  if(type)txs=txs.filter(t=>t.type===type);
+  if(itemId)txs=txs.filter(t=>t.itemId===itemId);
+  const tbody=document.getElementById('tx-body');
+  if(txs.length===0){
+    tbody.innerHTML='<tr><td colspan="10" class="no-data"><div class="ndi">🔄</div><div>No transactions found</div></td></tr>';return;
+  }
+  tbody.innerHTML=txs.map((t,idx)=>{
+    const item=getItem(t.itemId);
+    return`<tr>
+      <td style="color:var(--text4);font-size:12px">${idx+1}</td>
+      <td style="font-weight:600">${dStr(t.date)}</td>
+      <td><span class="badge ${t.type==='in'?'b-in':'b-out'}">${t.type==='in'?'▲ IN':'▼ OUT'}</span></td>
+      <td class="item-name">${item?item.name:'<span style="color:var(--text4)">Deleted item</span>'}</td>
+      <td>${item?`<span class="badge b-cat">${item.category}</span>`:'—'}</td>
+      <td style="font-weight:700;color:${t.type==='in'?'var(--green)':'var(--red)'}">${t.type==='in'?'+':'−'}${t.qty.toLocaleString('en-IN')}</td>
+      <td style="color:var(--text3)">${item?item.unit:'—'}</td>
+      <td style="color:var(--text3);font-size:12px">${t.ref||'—'}</td>
+      <td style="color:var(--text3);font-size:12px">${t.remarks||'—'}</td>
+      <td style="color:var(--text4);font-size:11px">${t.by||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+function clearTxFilters(){
+  document.getElementById('tx-from').value='';document.getElementById('tx-to').value='';
+  document.getElementById('tx-type-filter').value='';document.getElementById('tx-item-filter').value='';
+  renderTxTable();
+}
+
+// ============================================================
+//  REPORT
+// ============================================================
+function renderReport(){
+  const from=document.getElementById('rep-from').value;
+  const to=document.getElementById('rep-to').value;
+  let dates=[...new Set(transactions.map(t=>t.date))].sort();
+  if(from)dates=dates.filter(d=>d>=from);
+  if(to)dates=dates.filter(d=>d<=to);
+  const tbody=document.getElementById('report-body');
+  if(dates.length===0){tbody.innerHTML='<tr><td colspan="10" class="no-data"><div class="ndi">📊</div><div>No data for selected range</div></td></tr>';return;}
+  let html='';let idx=0;
+  for(const date of dates){
+    getDayRows(date).forEach(r=>{
+      idx++;const net=r.inQ-r.outQ;const sl=getStockLabel(r.closing,r.item.reorder);
+      html+=`<tr>
+        <td style="color:var(--text4);font-size:12px">${idx}</td>
+        <td style="font-weight:600">${dStr(date)}</td>
+        <td class="item-name">${r.item.name}</td>
+        <td><span class="badge b-cat" style="font-size:10px">${r.item.category}</span></td>
+        <td style="font-weight:700;color:var(--blue);background:#f0f6ff">${r.opening.toLocaleString('en-IN')} ${r.item.unit}</td>
+        <td style="font-weight:700;color:var(--green);background:#f0faf5">${r.inQ>0?'+'+r.inQ:'—'}</td>
+        <td style="font-weight:700;color:var(--red);background:#fff5f5">${r.outQ>0?'-'+r.outQ:'—'}</td>
+        <td style="font-weight:700;color:var(--navy);background:#f3f4ff">${r.closing.toLocaleString('en-IN')} ${r.item.unit}</td>
+        <td style="font-weight:700;color:${net>=0?'var(--green)':'var(--red)'}">${net>=0?'+':''}${net}</td>
+        <td><span class="badge ${sl.cls}">${sl.label}</span></td>
+      </tr>`;
+    });
+  }
+  tbody.innerHTML=html;
+}
+
+// ============================================================
+//  TX MODAL
+// ============================================================
+let currentTxType='in';
+function openTxModal(type,preItemId){
+  if(items.length===0){showToast('Please add items first','info');switchTab('items');return;}
+  currentTxType=type;
+  document.getElementById('tx-modal-title').textContent=type==='in'?'⬆ Add Stock IN':'⬇ Add Stock OUT';
+  document.getElementById('tx-modal-sub').textContent=type==='in'?'Record goods received':'Record goods issued';
+  document.getElementById('tx-submit-btn').className='btn '+(type==='in'?'btn-success':'btn-danger');
+  document.getElementById('tx-date').value=todayStr;
+  document.getElementById('tx-qty').value='';document.getElementById('tx-ref').value='';
+  document.getElementById('tx-remarks').value='';document.getElementById('tx-qty-hint').textContent='';
+  document.getElementById('tx-avail-info').textContent='';
+  const sel=document.getElementById('tx-item-sel');
+  sel.innerHTML='<option value="">— Select an item —</option>'+items.map(i=>`<option value="${i.id}">${i.name} (${i.unit})</option>`).join('');
+  if(preItemId){sel.value=preItemId;onTxItemChange();}
+  else{document.getElementById('tx-unit-show').value='';}
+  document.getElementById('tx-modal').classList.add('open');
+  setTimeout(()=>sel.focus(),100);
+}
+function onTxItemChange(){
+  const itemId=parseInt(document.getElementById('tx-item-sel').value);
+  const item=getItem(itemId);
+  if(!item){document.getElementById('tx-unit-show').value='';document.getElementById('tx-avail-info').textContent='';return;}
+  document.getElementById('tx-unit-show').value=item.unit;
+  document.getElementById('tx-avail-info').textContent='Available: '+item.stock.toLocaleString('en-IN')+' '+item.unit;
+}
+function validateTxQty(){
+  if(currentTxType!=='out')return;
+  const itemId=parseInt(document.getElementById('tx-item-sel').value);
+  const item=getItem(itemId);
+  const qty=parseInt(document.getElementById('tx-qty').value);
+  const hint=document.getElementById('tx-qty-hint');
+  if(item&&qty>item.stock){hint.textContent='⚠ Exceeds available stock ('+item.stock+' '+item.unit+')';hint.style.color='var(--red)';}
+  else{hint.textContent='';}
+}
+function closeTxModal(){document.getElementById('tx-modal').classList.remove('open');}
+
+async function submitTx(){
+  const date=document.getElementById('tx-date').value;
+  const itemId=parseInt(document.getElementById('tx-item-sel').value);
+  const qty=parseInt(document.getElementById('tx-qty').value);
+  const ref=document.getElementById('tx-ref').value.trim();
+  const remarks=document.getElementById('tx-remarks').value.trim();
+  if(!date){showToast('Please select a date','error');return;}
+  if(!itemId){showToast('Please select an item','error');return;}
+  if(!qty||qty<=0){showToast('Enter a valid quantity','error');return;}
+  const item=getItem(itemId);
+  if(!item){showToast('Item not found','error');return;}
+  if(currentTxType==='out'&&item.stock<qty){showToast(`Insufficient stock! Available: ${item.stock} ${item.unit}`,'error');return;}
+  setLoading(true,'Saving transaction…');
+  const freshData=await cloudLoad();
+  if(freshData){items=freshData.items||items;transactions=freshData.transactions||transactions;nextItemId=freshData.nextItemId||nextItemId;nextTxId=freshData.nextTxId||nextTxId;}
+  const freshItem=getItem(itemId);
+  if(!freshItem){setLoading(false);showToast('Item not found after refresh','error');return;}
+  if(currentTxType==='out'&&freshItem.stock<qty){setLoading(false);showToast(`Insufficient stock! Available: ${freshItem.stock} ${freshItem.unit}`,'error');return;}
+  transactions.push({id:nextTxId++,date,type:currentTxType,itemId,qty,ref,remarks,by:currentUsername});
+  freshItem.stock+=currentTxType==='in'?qty:-qty;
+  await saveData();setLoading(false);closeTxModal();renderAll();
+  showToast(`Stock ${currentTxType==='in'?'IN':'OUT'} of ${qty} ${freshItem.unit} recorded for "${freshItem.name}"`,'success');
+}
+
+// ============================================================
+//  ITEM MODAL
+// ============================================================
+let editingItemId=null;
+function openItemModal(){
+  if(!isAdmin()){showToast('Only Admin can add items','error');return;}
+  editingItemId=null;
+  document.getElementById('item-modal-title').textContent='Add New Item';
+  document.getElementById('item-name').value='';document.getElementById('item-cat').value='Raw Material';
+  document.getElementById('item-unit').value='KG';document.getElementById('item-stock').value='0';
+  document.getElementById('item-reorder').value='0';document.getElementById('item-desc').value='';
+  document.getElementById('item-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('item-name').focus(),100);
+}
+function openEditItem(id){
+  const item=getItem(id);if(!item)return;
+  editingItemId=id;
+  document.getElementById('item-modal-title').textContent='Edit Item';
+  document.getElementById('item-name').value=item.name;document.getElementById('item-cat').value=item.category;
+  document.getElementById('item-unit').value=item.unit;document.getElementById('item-stock').value=item.stock;
+  document.getElementById('item-reorder').value=item.reorder;document.getElementById('item-desc').value=item.desc||'';
+  document.getElementById('item-modal').classList.add('open');
+}
+function closeItemModal(){document.getElementById('item-modal').classList.remove('open');}
+
+async function submitItem(){
+  const name=document.getElementById('item-name').value.trim();
+  const cat=document.getElementById('item-cat').value;
+  const unit=document.getElementById('item-unit').value;
+  const stock=parseInt(document.getElementById('item-stock').value)||0;
+  const reorder=parseInt(document.getElementById('item-reorder').value)||0;
+  const desc=document.getElementById('item-desc').value.trim();
+  if(!name){showToast('Item name is required','error');return;}
+  const dup=items.find(i=>i.name.toLowerCase()===name.toLowerCase()&&i.id!==editingItemId);
+  if(dup){showToast('An item with this name already exists','error');return;}
+  setLoading(true,'Saving item…');
+  if(editingItemId){
+    const item=getItem(editingItemId);
+    item.name=name;item.category=cat;item.unit=unit;item.stock=stock;item.reorder=reorder;item.desc=desc;
+    await saveData();setLoading(false);showToast(`"${name}" updated`,'success');
+  } else {
+    items.push({id:nextItemId++,name,category:cat,unit,stock,reorder,desc});
+    await saveData();setLoading(false);showToast(`"${name}" added to inventory`,'success');
+  }
+  closeItemModal();renderAll();
+}
+
+// ============================================================
+//  DELETE ITEM
+// ============================================================
+let deleteTargetId=null;
+function openDelModal(id){const item=getItem(id);if(!item)return;deleteTargetId=id;document.getElementById('del-item-name').textContent=item.name;document.getElementById('del-modal').classList.add('open');}
+function closeDelModal(){document.getElementById('del-modal').classList.remove('open');deleteTargetId=null;}
+async function confirmDelete(){
+  if(!isAdmin()||!deleteTargetId)return;
+  const item=getItem(deleteTargetId);
+  setLoading(true,'Deleting…');
+  items=items.filter(i=>i.id!==deleteTargetId);
+  transactions=transactions.filter(t=>t.itemId!==deleteTargetId);
+  await saveData();setLoading(false);closeDelModal();renderAll();
+  showToast(`"${item.name}" deleted`,'info');
+}
+
+// ============================================================
+//  TABS
+// ============================================================
+function switchTab(tab){
+  ['daily','items','transactions','report','users'].forEach(t=>{
+    const el=document.getElementById('tab-'+t);if(el)el.style.display=t===tab?'block':'none';
+  });
+  ['daily','items','transactions','report','users'].forEach(t=>{
+    const el=document.getElementById('nav-'+t);if(el)el.classList.toggle('active',t===tab);
+  });
+  const titles={daily:'Daily Stock Ledger',items:'Items Master',transactions:'All Transactions',report:'Summary Report',users:'User Management'};
+  document.getElementById('top-title').textContent=titles[tab]||tab;
+  if(tab==='report'&&!document.getElementById('rep-from').value){
+    document.getElementById('rep-from').value=dRelative(-30);
+    document.getElementById('rep-to').value=todayStr;
+    renderReport();
+  }
+  if(tab==='users')renderUsersTable();
+}
+
+function renderAll(){
+  renderMetrics();renderDailyLedger();renderItemsTable();renderTxTable();
+  const rt=document.getElementById('tab-report');
+  if(rt&&rt.style.display!=='none')renderReport();
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+function showToast(msg,type='success'){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className='show '+type;
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+// ============================================================
+//  USER MANAGEMENT
+// ============================================================
+let editingUserId=null,deleteUserIdx=null;
+function renderUsersTable(){
+  const container=document.getElementById('users-table-container');if(!container)return;
+  const badge=document.getElementById('user-count-badge');
+  if(badge)badge.textContent=USERS.length+' user'+(USERS.length!==1?'s':'');
+  if(USERS.length===0){container.innerHTML='<div class="no-data"><div class="ndi">👥</div><div>No users</div></div>';return;}
+  let rows='';
+  for(let idx=0;idx<USERS.length;idx++){
+    const u=USERS[idx];const isSelf=u.username===currentUsername;const isActive=u.status!=='inactive';
+    const rb=u.role==='Admin'?'<span class="badge b-admin">👑 Admin</span>':'<span class="badge b-user">👤 User</span>';
+    const sb=isActive?`<span class="badge b-normal" style="cursor:pointer" onclick="toggleUserStatus(${idx})">✅ Active</span>`:`<span class="badge b-urgent" style="cursor:pointer" onclick="toggleUserStatus(${idx})">🔒 Inactive</span>`;
+    const self=isSelf?` <span style="background:#e8f0fb;color:var(--blue);font-size:10px;padding:2px 7px;border-radius:4px;font-weight:700">YOU</span>`:'';
+    const del=isSelf?'<button class="btn btn-xs" disabled style="color:#ccc;border-color:#eee">🗑</button>':`<button class="btn btn-xs btn-danger" onclick="openUserDelModal(${idx})">🗑</button>`;
+    rows+=`<tr>
+      <td style="color:var(--text4);font-size:12px;width:36px">${idx+1}</td>
+      <td style="font-weight:700;color:var(--navy)">${escHtml(u.username)}${self}</td>
+      <td>${rb}</td><td>${sb}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-xs btn-outline" onclick="openEditUserModal(${idx})" style="margin-right:5px">✎ Edit</button>
+        ${del}
+      </td>
+    </tr>`;
+  }
+  container.innerHTML='<table><thead><tr><th>#</th><th>Username</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function escHtml(str){return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function openUserModal(){
+  editingUserId=null;
+  document.getElementById('user-modal-title').textContent='Create New User';
+  document.getElementById('user-modal-sub').textContent='All fields required';
+  document.getElementById('um-username').value='';document.getElementById('um-password').value='';
+  document.getElementById('um-role').value='User';document.getElementById('um-status').value='active';
+  document.getElementById('user-modal-error').style.display='none';
+  document.getElementById('user-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('um-username').focus(),120);
+}
+function openEditUserModal(idx){
+  const u=USERS[idx];if(!u)return;editingUserId=idx;
+  document.getElementById('user-modal-title').textContent='Edit User — '+u.username;
+  document.getElementById('user-modal-sub').textContent='Leave password blank to keep existing';
+  document.getElementById('um-username').value=u.username;document.getElementById('um-password').value='';
+  document.getElementById('um-role').value=u.role;document.getElementById('um-status').value=u.status||'active';
+  document.getElementById('user-modal-error').style.display='none';
+  document.getElementById('user-modal').classList.add('open');
+}
+function closeUserModal(){document.getElementById('user-modal').classList.remove('open');editingUserId=null;}
+async function submitUserModal(){
+  const errEl=document.getElementById('user-modal-error');
+  const uname=document.getElementById('um-username').value.trim();
+  const pass=document.getElementById('um-password').value;
+  const role=document.getElementById('um-role').value;
+  const status=document.getElementById('um-status').value;
+  errEl.style.display='none';
+  if(!uname){errEl.textContent='❌ Username cannot be empty';errEl.style.display='block';return;}
+  if(editingUserId===null&&!pass){errEl.textContent='❌ Password required for new users';errEl.style.display='block';return;}
+  if(pass&&pass.length<4){errEl.textContent='❌ Password min 4 characters';errEl.style.display='block';return;}
+  const dupIdx=USERS.findIndex(u=>u.username.toLowerCase()===uname.toLowerCase());
+  if(editingUserId===null){
+    if(dupIdx!==-1){errEl.textContent=`❌ Username "${uname}" already exists`;errEl.style.display='block';return;}
+    USERS.push({username:uname,password:pass,role,status});
+  } else {
+    if(dupIdx!==-1&&dupIdx!==editingUserId){errEl.textContent=`❌ Username "${uname}" is taken`;errEl.style.display='block';return;}
+    const u=USERS[editingUserId];u.username=uname;if(pass)u.password=pass;u.role=role;u.status=status;
+    if(u.username===currentUsername||currentUsername===uname){currentUsername=uname;currentRole=role;document.getElementById('s-username').textContent=uname;document.getElementById('s-role').textContent=role==='Admin'?'Administrator':'Staff User';}
+  }
+  setLoading(true,'Saving user…');await saveData();setLoading(false);closeUserModal();renderUsersTable();
+  showToast(editingUserId===null?`✅ User "${uname}" created`:`✅ User "${uname}" updated`,'success');
+}
+async function toggleUserStatus(idx){
+  const u=USERS[idx];if(!u)return;
+  if(u.username===currentUsername){showToast('❌ Cannot deactivate your own account','error');return;}
+  u.status=u.status==='inactive'?'active':'inactive';
+  setLoading(true,'Updating…');await saveData();setLoading(false);renderUsersTable();
+  showToast(`User "${u.username}" is now ${u.status==='active'?'✅ Active':'🔒 Inactive'}`,'info');
+}
+function openUserDelModal(idx){
+  const u=USERS[idx];if(!u)return;
+  if(u.username===currentUsername){showToast('❌ Cannot delete your own account','error');return;}
+  deleteUserIdx=idx;
+  document.getElementById('del-user-name').textContent=u.username;
+  document.getElementById('del-user-role').textContent=u.role;
+  document.getElementById('del-user-status').textContent=u.status==='inactive'?'🔒 Inactive':'✅ Active';
+  document.getElementById('user-del-modal').classList.add('open');
+}
+function closeUserDelModal(){document.getElementById('user-del-modal').classList.remove('open');deleteUserIdx=null;}
+async function confirmDeleteUser(){
+  if(deleteUserIdx===null)return;const u=USERS[deleteUserIdx];
+  USERS.splice(deleteUserIdx,1);deleteUserIdx=null;
+  setLoading(true,'Deleting user…');await saveData();setLoading(false);closeUserDelModal();renderUsersTable();
+  showToast(`🗑 User "${u.username}" deleted`,'info');
+}
+
+// ============================================================
+//  MY PROFILE
+// ============================================================
+function openProfileModal(){
+  const me=USERS.find(u=>u.username===currentUsername);
+  document.getElementById('prof-username').value=me?me.username:'';
+  document.getElementById('prof-current-pass').value='';document.getElementById('prof-new-pass').value='';
+  document.getElementById('profile-error').style.display='none';
+  document.getElementById('profile-modal').classList.add('open');
+}
+function closeProfileModal(){document.getElementById('profile-modal').classList.remove('open');}
+async function submitProfile(){
+  const newUser=document.getElementById('prof-username').value.trim();
+  const curPass=document.getElementById('prof-current-pass').value;
+  const newPass=document.getElementById('prof-new-pass').value;
+  const errEl=document.getElementById('profile-error');
+  const me=USERS.find(u=>u.username===currentUsername);if(!me)return;
+  if(!newUser){errEl.textContent='Username cannot be empty';errEl.style.display='block';return;}
+  if(!curPass){errEl.textContent='Enter current password to confirm';errEl.style.display='block';return;}
+  if(curPass!==me.password){errEl.textContent='❌ Current password is incorrect';errEl.style.display='block';return;}
+  const dup=USERS.find(u=>u.username===newUser&&u!==me);
+  if(dup){errEl.textContent='That username is already taken';errEl.style.display='block';return;}
+  me.username=newUser;if(newPass)me.password=newPass;currentUsername=newUser;
+  setLoading(true,'Saving profile…');await saveData();setLoading(false);
+  document.getElementById('s-username').textContent=newUser;
+  closeProfileModal();showToast('Profile updated!','success');
+  if(document.getElementById('tab-users').style.display!=='none')renderUsersTable();
+}
+
+// ============================================================
+//  RESET
+// ============================================================
+async function confirmResetAllData(){
+  if(!confirm('WARNING: This will permanently delete ALL users, items and transactions from the cloud. Continue?'))return;
+  setLoading(true,'Resetting all data…');
+  USERS=[...DEFAULT_USERS];items=[];transactions=[];nextItemId=1;nextTxId=1;
+  await cloudSave(buildSaveObj());setLoading(false);renderAll();
+  showToast('All data has been reset','info');
+}
+
+// ============================================================
+//  CSV EXPORT
+// ============================================================
+function downloadCSV(data,filename){
+  const blob=new Blob(['\uFEFF'+data],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+}
+function exportCSV(type){
+  if(type==='items'){
+    let csv='Sr,Item Name,Category,Unit,Current Stock,Reorder Level,Description,Status\n';
+    items.forEach((i,idx)=>{csv+=`${idx+1},"${i.name}","${i.category}","${i.unit}",${i.stock},${i.reorder},"${i.desc||''}","${i.stock<=i.reorder&&i.reorder>0?'Low':'OK'}"\n`;});
+    downloadCSV(csv,'items_master.csv');
+  } else if(type==='tx'){
+    let csv='Sr,Date,Type,Item Name,Category,Qty,Unit,Reference,Remarks,By\n';
+    [...transactions].sort((a,b)=>b.date.localeCompare(a.date)).forEach((t,idx)=>{
+      const item=getItem(t.itemId);
+      csv+=`${idx+1},"${t.date}","${t.type.toUpperCase()}","${item?item.name:''}","${item?item.category:''}",${t.qty},"${item?item.unit:''}","${t.ref||''}","${t.remarks||''}","${t.by||''}"\n`;
+    });
+    downloadCSV(csv,`transactions_${todayStr}.csv`);
+  } else if(type==='report'){
+    const from=document.getElementById('rep-from').value;const to=document.getElementById('rep-to').value;
+    let dates=[...new Set(transactions.map(t=>t.date))].sort();
+    if(from)dates=dates.filter(d=>d>=from);if(to)dates=dates.filter(d=>d<=to);
+    let csv='Sr,Date,Item Name,Category,Opening Stock,Total IN,Total OUT,Closing Stock,Net Movement\n';
+    let idx=0;
+    for(const date of dates){getDayRows(date).forEach(r=>{idx++;csv+=`${idx},"${date}","${r.item.name}","${r.item.category}",${r.opening},${r.inQ},${r.outQ},${r.closing},${r.inQ-r.outQ}\n`;});}
+    downloadCSV(csv,`stock_report_${from||'all'}_to_${to||'all'}.csv`);
+  }
+}
+
+// ============================================================
+//  BULK UPLOAD
+// ============================================================
+let bulkParsedRows=[];
+function openBulkUploadModal(){
+  if(!isAdmin()){showToast('Only Admin can bulk upload','error');return;}
+  bulkParsedRows=[];
+  document.getElementById('bulk-file-input').value='';
+  document.getElementById('bulk-preview-area').style.display='none';
+  document.getElementById('bulk-errors').style.display='none';
+  document.getElementById('bulk-import-btn').style.display='none';
+  document.getElementById('bulk-upload-modal').classList.add('open');
+}
+function closeBulkUploadModal(){document.getElementById('bulk-upload-modal').classList.remove('open');}
+function downloadBulkTemplate(){
+  const csv='Item Name,Category,Unit,Opening Stock,Reorder Level,Description\n"Steel Rod 12mm","Raw Material","KG",500,50,"12mm diameter steel rods"\n"Bolt M10","Component","Pcs",1000,200,""\n';
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='bulk_upload_template.csv';a.click();URL.revokeObjectURL(url);
+  showToast('Template downloaded!','info');
+}
+function previewBulkFile(input){
+  const file=input.files[0];if(!file)return;
+  document.getElementById('bulk-errors').style.display='none';
+  document.getElementById('bulk-preview-area').style.display='none';
+  document.getElementById('bulk-import-btn').style.display='none';
+  bulkParsedRows=[];
+  const reader=new FileReader();
+  reader.onload=e=>parseBulkCSV(e.target.result,file.name);
+  reader.readAsText(file,'UTF-8');
+}
+const VALID_CATS=['Raw Material','Semi-Finished','Finished Goods','Component','Consumable','Packing Material','Other'];
+const VALID_UNITS=['KG','Pcs','Metre','Box','Roll','Set','Pair','Bag','Yard'];
+function parseBulkCSV(text,filename){
+  const clean=text.replace(/^\uFEFF/,'');
+  const lines=clean.split(/\r?\n/).map(l=>l.trim()).filter(l=>l.length>0);
+  if(lines.length<2){showBulkError('File is empty or has only a header row.');return;}
+  const header=parseCSVLine(lines[0]).map(h=>h.trim().toLowerCase());
+  const colMap={
+    name:findCol(header,['item name','name','item']),
+    cat:findCol(header,['category','cat']),
+    unit:findCol(header,['unit','uom','unit of measure']),
+    stock:findCol(header,['opening stock','stock','qty','quantity']),
+    reorder:findCol(header,['reorder level','reorder','min stock']),
+    desc:findCol(header,['description','desc','note','notes']),
+  };
+  const missing=[];
+  if(colMap.name<0)missing.push('Item Name');if(colMap.cat<0)missing.push('Category');
+  if(colMap.unit<0)missing.push('Unit');if(colMap.stock<0)missing.push('Opening Stock');
+  if(missing.length>0){showBulkError('Missing required columns: '+missing.join(', '));return;}
+  const rows=[];
+  for(let i=1;i<lines.length;i++){
+    const cols=parseCSVLine(lines[i]);
+    const name=(cols[colMap.name]||'').trim();const cat=(cols[colMap.cat]||'Other').trim();
+    const unit=(cols[colMap.unit]||'Pcs').trim();const stock=parseInt(cols[colMap.stock])||0;
+    const reorder=colMap.reorder>=0?parseInt(cols[colMap.reorder])||0:0;
+    const desc=colMap.desc>=0?(cols[colMap.desc]||'').trim():'';
+    if(!name)continue;
+    rows.push({name,category:VALID_CATS.includes(cat)?cat:'Other',unit:VALID_UNITS.includes(unit)?unit:'Pcs',stock,reorder,desc});
+  }
+  if(rows.length===0){showBulkError('No valid rows found.');return;}
+  bulkParsedRows=rows;
+  const tbody=document.getElementById('bulk-preview-body');
+  tbody.innerHTML=rows.map((r,i)=>{
+    const dup=items.find(it=>it.name.toLowerCase()===r.name.toLowerCase());
+    const dupWarn=dup?'<span style="background:#fff3cd;color:#856404;font-size:10px;padding:1px 5px;border-radius:3px;margin-left:4px">⚠ exists</span>':'';
+    return`<tr style="border-bottom:1px solid #f3f3f3">
+      <td style="padding:6px 10px;color:var(--text4)">${i+1}</td>
+      <td style="padding:6px 10px;font-weight:700;color:var(--navy)">${r.name}${dupWarn}</td>
+      <td style="padding:6px 10px;font-size:11px;color:var(--blue)">${r.category}</td>
+      <td style="padding:6px 10px;color:var(--text3)">${r.unit}</td>
+      <td style="padding:6px 10px;font-weight:700;color:var(--blue)">${r.stock.toLocaleString('en-IN')}</td>
+      <td style="padding:6px 10px;color:var(--text3)">${r.reorder||'—'}</td>
+      <td style="padding:6px 10px">${dup?'<span style="color:#856404;font-size:11px">Will update</span>':'<span style="color:var(--green);font-size:11px">New item</span>'}</td>
+    </tr>`;
+  }).join('');
+  const newCount=rows.filter(r=>!items.find(it=>it.name.toLowerCase()===r.name.toLowerCase())).length;
+  document.getElementById('bulk-preview-title').textContent=`Preview: ${rows.length} rows — ${newCount} new, ${rows.length-newCount} update(s)`;
+  document.getElementById('bulk-preview-area').style.display='block';
+  document.getElementById('bulk-import-btn').style.display='inline-flex';
+}
+function findCol(header,aliases){for(const a of aliases){const idx=header.indexOf(a);if(idx>=0)return idx;}return -1;}
+function parseCSVLine(line){
+  const result=[];let cur='';let inQ=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(c==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
+    else if(c===','&&!inQ){result.push(cur);cur='';}
+    else{cur+=c;}
+  }result.push(cur);return result;
+}
+function showBulkError(msg){const el=document.getElementById('bulk-errors');el.innerHTML='⚠ '+msg;el.style.display='block';}
+async function confirmBulkImport(){
+  if(bulkParsedRows.length===0){showToast('No valid rows to import','error');return;}
+  setLoading(true,'Importing items…');
+  let added=0,updated=0;
+  for(const r of bulkParsedRows){
+    const existing=items.find(it=>it.name.toLowerCase()===r.name.toLowerCase());
+    if(existing){existing.category=r.category;existing.unit=r.unit;existing.stock=r.stock;existing.reorder=r.reorder;existing.desc=r.desc;updated++;}
+    else{items.push({id:nextItemId++,name:r.name,category:r.category,unit:r.unit,stock:r.stock,reorder:r.reorder,desc:r.desc});added++;}
+  }
+  await saveData();setLoading(false);closeBulkUploadModal();renderAll();
+  showToast(`✅ Bulk upload: ${added} added, ${updated} updated`,'success');
+}
+
+// Close modals on overlay click
+['tx-modal','item-modal','del-modal','user-modal','user-del-modal','profile-modal','bulk-upload-modal','drive-setup-modal'].forEach(id=>{
+  const el=document.getElementById(id);if(el)el.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+});
+
+// ============================================================
+//  BOOTSTRAP
+// ============================================================
+window.addEventListener('DOMContentLoaded',()=>{
+  try{ initCloud(); } catch(e){ setLoading(false); document.getElementById('login-screen').style.display='flex'; console.error('InvenPro init error:',e); }
+});
+</script>
+</body>
+</html>
